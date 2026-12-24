@@ -5,7 +5,9 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 routes = [
-  { pattern = "fota.mazha0309.top", custom_domain = true }
+  { pattern = "fota.mazha0309.top", custom_domain = true },
+  { pattern = "fota.mazha0309.com", custom_domain = true },
+  { pattern = "fota.xn--6krt6rexk.com", custom_domain = true }
 ]
 
 [assets]

@@ -3,7 +3,7 @@
 一个社区自办的业余无线电户外通联活动网站：带上电台出门设台，通联、报点、记日志、攒积分、拿奖状。  
 名字是整活，规则是正经的，氛围是重要的。
 
-- 线上地址：<https://fota.mazha0309.top>（自定义域名绑定在 `wrangler.toml` 的 `routes` 中）
+- 线上地址：<https://fota.mazha0309.com> · <https://fota.mazha0309.top> · <https://fota.小南梁.com>（自定义域名绑定在 `wrangler.toml` 的 `routes` 中）
 - 中文默认界面 + English 切换
 - 账号注册 / 登录（呼号 + 密码），第一位注册的用户自动成为管理员
 - 实时 **Spot 板**：发布激活台频率 / 模式 / 着装主色，到期自动过期
