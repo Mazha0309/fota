@@ -16,16 +16,12 @@ ADMIN_CALLSIGNS = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "fota-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "9e943e57-f38a-4e1d-850d-150ed4f17249"
 migrations_dir = "migrations"
 
 [[kv_namespaces]]
 binding = "KV"
-id = "00000000000000000000000000000000"
-
-[[r2_buckets]]
-binding = "LOGS"
-bucket_name = "fota-logs"
+id = "879200f194654b33b903f78d03d8d59e"
 
 [observability]
 enabled = true

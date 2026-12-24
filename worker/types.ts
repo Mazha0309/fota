@@ -1,7 +1,6 @@
 export interface Env {
   DB: D1Database;
   KV: KVNamespace;
-  LOGS: R2Bucket;
   ASSETS: Fetcher;
   ADMIN_CALLSIGNS?: string;
 }

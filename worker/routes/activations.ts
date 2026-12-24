@@ -90,8 +90,10 @@ app.post('/', requireAuth, async (c) => {
     antenna: data.antenna,
   });
 
-  // Optional ADIF / CSV log upload -> R2
-  let fileKey: string | null = null;
+  // Optional ADIF / CSV log upload -> D1 (activation_logs table, BLOB)
+  // Kept under 1 MB so the row stays well below D1's 2 MB row limit.
+  const MAX_LOG_BYTES = 1024 * 1024;
+  let fileContent: ArrayBuffer | null = null;
   let fileName: string | null = null;
   let fileSize: number | null = null;
   const maybeFile = raw.log_file as
@@ -99,21 +101,22 @@ app.post('/', requireAuth, async (c) => {
     | null
     | undefined;
   if (maybeFile && typeof maybeFile === 'object' && typeof maybeFile.arrayBuffer === 'function') {
-    const size = Number(maybeFile.size ?? 0);
-    if (size > 2 * 1024 * 1024) {
-      return jsonError(c, 400, 'FILE_TOO_LARGE', '日志文件不能超过 2 MB');
+    const declaredSize = Number(maybeFile.size ?? 0);
+    if (declaredSize > MAX_LOG_BYTES) {
+      return jsonError(c, 400, 'FILE_TOO_LARGE', '日志文件不能超过 1 MB');
     }
-    if (size > 0) {
+    const buffer = await maybeFile.arrayBuffer();
+    if (buffer.byteLength > MAX_LOG_BYTES) {
+      return jsonError(c, 400, 'FILE_TOO_LARGE', '日志文件不能超过 1 MB');
+    }
+    if (buffer.byteLength > 0) {
       const safeName = sanitizeFilename(String(maybeFile.name ?? 'log.adi'));
       if (!/\.(adi|adif|csv|txt)$/i.test(safeName)) {
         return jsonError(c, 400, 'BAD_FILE_TYPE', '只支持 .adi / .adif / .csv / .txt 日志文件');
       }
       fileName = safeName;
-      fileSize = size;
-      fileKey = `logs/${user.id}/${crypto.randomUUID()}-${safeName}`;
-      await c.env.LOGS.put(fileKey, await maybeFile.arrayBuffer(), {
-        httpMetadata: { contentType: maybeFile.type || 'application/octet-stream' },
-      });
+      fileSize = buffer.byteLength;
+      fileContent = buffer;
     }
   }
 
@@ -142,7 +145,7 @@ app.post('/', requireAuth, async (c) => {
         breakdown.bonus,
         breakdown.total,
         data.activated_at,
-        fileKey,
+        null,
         fileName,
         fileSize,
         data.notes || null,
@@ -150,15 +153,21 @@ app.post('/', requireAuth, async (c) => {
       )
       .run();
     id = Number(res.meta.last_row_id);
-  } catch (err) {
-    if (fileKey) {
+    if (fileContent) {
       try {
-        await c.env.LOGS.delete(fileKey);
-      } catch {
-        // ignore cleanup failure
+        await c.env.DB.prepare(
+          'INSERT INTO activation_logs (activation_id, content, created_at) VALUES (?, ?, ?)',
+        )
+          .bind(id, fileContent, now)
+          .run();
+      } catch (err) {
+        await c.env.DB.prepare('DELETE FROM activations WHERE id = ?').bind(id).run().catch(() => undefined);
+        throw err;
       }
     }
-    throw err;
+  } catch (err) {
+    console.error('activation insert failed', err);
+    return jsonError(c, 500, 'INTERNAL', '保存激活记录失败，请稍后再试');
   }
 
   await bustStats(c);
@@ -178,22 +187,25 @@ app.get('/:id/log', requireAuth, async (c) => {
   const id = parseId(c.req.param('id'));
   if (!id) return jsonError(c, 400, 'VALIDATION', '无效的 ID');
   const row = await c.env.DB.prepare(
-    'SELECT user_id, log_file_key, log_file_name FROM activations WHERE id = ?',
+    `SELECT a.user_id, a.log_file_name, l.content
+     FROM activations a LEFT JOIN activation_logs l ON l.activation_id = a.id
+     WHERE a.id = ?`,
   )
     .bind(id)
-    .first<{ user_id: number; log_file_key: string | null; log_file_name: string | null }>();
+    .first<{ user_id: number; log_file_name: string | null; content: unknown }>();
   if (!row) return jsonError(c, 404, 'NOT_FOUND', '记录不存在');
   if (row.user_id !== user.id && user.role !== 'admin') {
     return jsonError(c, 403, 'FORBIDDEN', '无权查看该日志文件');
   }
-  if (!row.log_file_key) return jsonError(c, 404, 'FILE_NOT_FOUND', '这条记录没有上传日志文件');
-  const object = await c.env.LOGS.get(row.log_file_key);
-  if (!object) return jsonError(c, 404, 'FILE_NOT_FOUND', '日志文件已不存在');
+  if (!row.log_file_name) return jsonError(c, 404, 'FILE_NOT_FOUND', '这条记录没有上传日志文件');
+  const bytes = toBytes(row.content);
+  if (!bytes) return jsonError(c, 404, 'FILE_NOT_FOUND', '日志文件已不存在');
   const filename = sanitizeFilename(row.log_file_name || 'fota-log.adi');
-  return new Response(object.body as unknown as ReadableStream, {
+  return new Response(bytes as unknown as BodyInit, {
     headers: {
-      'Content-Type': object.httpMetadata?.contentType || 'application/octet-stream',
+      'Content-Type': 'application/octet-stream',
       'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Length': String(bytes.byteLength),
       'Cache-Control': 'private, no-store',
     },
   });
@@ -204,23 +216,30 @@ app.delete('/:id', requireAuth, async (c) => {
   if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
   const id = parseId(c.req.param('id'));
   if (!id) return jsonError(c, 400, 'VALIDATION', '无效的 ID');
-  const row = await c.env.DB.prepare('SELECT user_id, log_file_key FROM activations WHERE id = ?')
+  const row = await c.env.DB.prepare('SELECT user_id FROM activations WHERE id = ?')
     .bind(id)
-    .first<{ user_id: number; log_file_key: string | null }>();
+    .first<{ user_id: number }>();
   if (!row) return jsonError(c, 404, 'NOT_FOUND', '记录不存在');
   if (row.user_id !== user.id && user.role !== 'admin') {
     return jsonError(c, 403, 'FORBIDDEN', '只能删除自己的激活记录');
   }
-  if (row.log_file_key) {
-    try {
-      await c.env.LOGS.delete(row.log_file_key);
-    } catch {
-      // ignore cleanup failure
-    }
-  }
-  await c.env.DB.prepare('DELETE FROM activations WHERE id = ?').bind(id).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM activation_logs WHERE activation_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM activations WHERE id = ?').bind(id),
+  ]);
   await bustStats(c);
   return c.json({ ok: true });
 });
+
+function toBytes(value: unknown): Uint8Array | null {
+  if (value === null || value === undefined) return null;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) {
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  }
+  if (Array.isArray(value)) return Uint8Array.from(value as number[]);
+  if (typeof value === 'string') return new TextEncoder().encode(value);
+  return null;
+}
 
 export default app;

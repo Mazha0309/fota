@@ -7,18 +7,18 @@
 - 账号注册 / 登录（呼号 + 密码），第一位注册的用户自动成为管理员
 - 实时 **Spot 板**：发布激活台频率 / 模式 / 着装主色，到期自动过期
 - **场地登记**：公园 / 山顶 / 水边 / 街头 / 阳台，自动分配 `FOTA-CN-0001` 参考编号
-- **激活日志**：在线提交通联数、主色通联数、便携 / 非日常 / 自制天线加成，实时预览得分，可上传 ADIF / CSV 日志（≤ 2 MB，存入 R2）
+- **激活日志**：在线提交通联数、主色通联数、便携 / 非日常 / 自制天线加成，实时预览得分，可上传 ADIF / CSV 日志（≤ 1 MB，存入 D1）
 - **猎人通联**：记录与激活者的 QSO 得分
 - **排行榜 / 等级**：铜 → 银 → 金 → 白金，按规则 v1.1 自动计算
 - **规则页**：双语 Markdown 渲染；管理员可在 `/admin` 在线编辑中英文规则并即时生效
 
-技术栈：Vite + React 19 + TypeScript + React Router 7 + Hono 5 + Cloudflare Workers + D1 + KV + R2，样式为手写 CSS（无 Tailwind）。
+技术栈：Vite + React 19 + TypeScript + React Router 7 + Hono 5 + Cloudflare Workers + D1 + KV，样式为手写 CSS（无 Tailwind）。
 
 ---
 
 ## 本地开发
 
-环境要求：Node.js ≥ 20、pnpm ≥ 11。Wrangler 的本地 D1 / KV / R2 模拟数据保存在 `.wrangler/`（已 gitignore）。
+环境要求：Node.js ≥ 20、pnpm ≥ 11。Wrangler 的本地 D1 / KV 模拟数据保存在 `.wrangler/`（已 gitignore）。
 
 ```bash
 pnpm install
@@ -45,18 +45,16 @@ pnpm preview               # 先 pnpm build，再 wrangler dev --port 8787
 
 ## 首次部署到 Cloudflare
 
-> 以下命令均在你自己的终端中运行（`wrangler login` 需要浏览器交互授权）。  
-> 需要先确保 Cloudflare 账号已开通 **R2**（控制台 → R2 Object Storage 点一次开通即可，免费额度足够）。
+> 以下命令均在你自己的终端中运行（`wrangler login` 需要浏览器交互授权）。
 
 ```bash
 # 1. 登录 Cloudflare
 pnpm wrangler login
 pnpm wrangler whoami
 
-# 2. 创建 D1 数据库、KV 命名空间、R2 存储桶
+# 2. 创建 D1 数据库、KV 命名空间
 pnpm wrangler d1 create fota-db
 pnpm wrangler kv namespace create KV
-pnpm wrangler r2 bucket create fota-logs
 ```
 
 把命令输出的真实 ID 填进 `wrangler.toml`：
@@ -112,7 +110,6 @@ gh repo create Mazha0309/fota --public --source . --remote origin --push
 - Account · Workers Scripts · Edit
 - Account · D1 · Edit
 - Account · Workers KV Storage · Edit
-- Account · Workers R2 Storage · Edit
 - Account · Account Settings · Read（用于 `whoami` / 账号校验）
 
 然后写入 GitHub 仓库 Secrets：
@@ -127,7 +124,7 @@ gh secret set CLOUDFLARE_ACCOUNT_ID --repo Mazha0309/fota
 
 配置好后推送任意提交到 `main`，在 GitHub 仓库的 **Actions** 页即可看到部署进度。
 
-> 提示：必须先在上面的「首次部署」中创建好 D1 / KV / R2 并把真实 ID 提交到 `wrangler.toml`，否则 workflow 会在「检查 Cloudflare 资源 ID」这一步主动报错退出。
+> 提示：必须先在上面的「首次部署」中创建好 D1 / KV 并把真实 ID 提交到 `wrangler.toml`，否则 workflow 会在「检查 Cloudflare 资源 ID」这一步主动报错退出。
 
 ---
 
@@ -153,7 +150,7 @@ src/
 
 - 会话：KV `sess:<token>`，有效期 30 天，HttpOnly + SameSite=Lax Cookie `fota_session`（HTTPS 下自动带 Secure）
 - 规则、站点 / Spot 统计等热点数据缓存在 KV（`cache:*`，短 TTL）；写操作会主动清除相关缓存
-- 激活日志文件存入 R2，键为 `logs/<userId>/<uuid>-<sanitized-name>`，仅本人或管理员可下载 / 删除
+- 激活日志文件以 BLOB 存入 D1 的 `activation_logs` 表（单文件 ≤ 1 MB，独立于 `activations` 主表），仅本人或管理员可下载 / 删除
 - 删除场地不会级联删除历史激活记录（积分保留），但该参考编号无法再被新 Spot / 激活使用
 
 ### API 一览
