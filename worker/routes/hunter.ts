@@ -16,6 +16,9 @@ interface HunterRow {
   qso_date: string;
   outfit_color: string | null;
   points: number;
+  p2p: number;
+  p2p_ref: string | null;
+  source: string;
   log_file_name: string | null;
   log_file_size: number | null;
   created_at: number;
@@ -38,16 +41,18 @@ const hunterSchema = z.object({
   mode: z.string().trim().max(12).optional().default(''),
   qso_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式应为 YYYY-MM-DD'),
   outfit_color: z.string().trim().max(30).optional().default(''),
+  p2p: z.string().trim().optional().default('0'),
+  p2p_ref: z.string().trim().optional().default(''),
 });
 
 const QSO_COLUMNS = `id, user_id, callsign, site_ref, activator_callsign, band, mode, qso_date, outfit_color,
-  points, log_file_name, log_file_size, created_at`;
+  points, p2p, p2p_ref, source, log_file_name, log_file_size, created_at`;
 
 app.get('/mine', requireAuth, async (c) => {
   const user = c.get('user');
   if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
   const rows = await c.env.DB.prepare(
-    `SELECT ${QSO_COLUMNS} FROM hunter_qsos WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`,
+    `SELECT ${QSO_COLUMNS} FROM hunter_qsos WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 150`,
   )
     .bind(user.id)
     .all<HunterRow>();
@@ -63,10 +68,28 @@ app.post('/', requireAuth, async (c) => {
     return jsonError(c, 400, 'VALIDATION', parsed.error.issues[0]?.message ?? '参数错误');
   }
   const data = parsed.data;
+  const band = data.band.toUpperCase();
+  const mode = data.mode.toUpperCase();
+
   const site = await c.env.DB.prepare('SELECT ref FROM sites WHERE ref = ?').bind(data.site_ref).first();
   if (!site) return jsonError(c, 400, 'SITE_NOT_FOUND', '这个参考编号还没登记');
 
-  // Optional ADIF / CSV / TXT log upload -> D1 (hunter_logs table, BLOB, <= 1 MB).
+  const isP2p = data.p2p === '1' || data.p2p === 'true';
+  let p2pRef: string | null = null;
+  if (isP2p) {
+    const ref = data.p2p_ref.toUpperCase();
+    if (!/^FOTA-[A-Z]{2,3}-\d{4}$/.test(ref)) {
+      return jsonError(c, 400, 'VALIDATION', 'P2P 通联需要填写你自己正在激活的场地编号');
+    }
+    if (ref === data.site_ref) {
+      return jsonError(c, 400, 'VALIDATION', 'P2P 场地不能和对方场地相同');
+    }
+    const own = await c.env.DB.prepare('SELECT ref FROM sites WHERE ref = ?').bind(ref).first();
+    if (!own) return jsonError(c, 400, 'SITE_NOT_FOUND', '你的 P2P 场地编号还没登记');
+    p2pRef = ref;
+  }
+
+  // Optional ADIF / CSV / TXT log upload -> R2 (<= 1 MB).
   const MAX_LOG_BYTES = 1024 * 1024;
   let fileContent: ArrayBuffer | null = null;
   let fileName: string | null = null;
@@ -95,46 +118,80 @@ app.post('/', requireAuth, async (c) => {
     }
   }
 
-  const points = computeHunterPoints(data.outfit_color);
+  // Duplicate check / upgrade of an auto-credited row from an activator's log.
+  const existing = await c.env.DB.prepare(
+    `SELECT id, source, log_file_key, log_file_name, log_file_size FROM hunter_qsos
+     WHERE user_id = ? AND activator_callsign = ? AND site_ref = ?
+       AND UPPER(COALESCE(band, '')) = ? AND UPPER(COALESCE(mode, '')) = ? AND qso_date = ?
+     LIMIT 1`,
+  )
+    .bind(user.id, data.activator_callsign, data.site_ref, band, mode, data.qso_date)
+    .first<{ id: number; source: string; log_file_key: string | null; log_file_name: string | null; log_file_size: number | null }>();
+  if (existing && existing.source !== 'activator_log') {
+    return jsonError(c, 409, 'DUPLICATE_QSO', '这条通联已经记录过了（同一激活者、场地、波段、模式、UTC 日期只计一次）');
+  }
+
+  const points = computeHunterPoints(data.outfit_color, isP2p);
   const now = Date.now();
+  let fileKey: string | null = null;
+  if (fileContent && fileName) {
+    fileKey = `logs/hunters/${user.id}/${crypto.randomUUID()}-${fileName}`;
+    await c.env.LOGS.put(fileKey, fileContent, { httpMetadata: { contentType: 'application/octet-stream' } });
+  }
+
   let id: number;
   try {
-    const res = await c.env.DB.prepare(
-      `INSERT INTO hunter_qsos
-       (user_id, callsign, site_ref, activator_callsign, band, mode, qso_date, outfit_color, points,
-        log_file_name, log_file_size, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-      .bind(
-        user.id,
-        user.callsign,
-        data.site_ref,
-        data.activator_callsign,
-        data.band || null,
-        data.mode || null,
-        data.qso_date,
-        data.outfit_color || null,
-        points,
-        fileName,
-        fileSize,
-        now,
+    if (existing) {
+      // Upgrade the auto-credited row with the hunter's own details (color, P2P, uploaded log).
+      await c.env.DB.prepare(
+        `UPDATE hunter_qsos
+         SET outfit_color = ?, points = ?, p2p = ?, p2p_ref = ?, source = 'self', source_activation_id = NULL,
+             log_file_name = ?, log_file_size = ?, log_file_key = ?, created_at = ?
+         WHERE id = ?`,
       )
-      .run();
-    id = Number(res.meta.last_row_id);
-    if (fileContent) {
-      try {
-        await c.env.DB.prepare(
-          'INSERT INTO hunter_logs (hunter_qso_id, content, created_at) VALUES (?, ?, ?)',
+        .bind(
+          data.outfit_color || null,
+          points,
+          isP2p ? 1 : 0,
+          p2pRef,
+          fileName ?? existing.log_file_name,
+          fileSize ?? existing.log_file_size,
+          fileKey ?? existing.log_file_key,
+          now,
+          existing.id,
         )
-          .bind(id, fileContent, now)
-          .run();
-      } catch (err) {
-        await c.env.DB.prepare('DELETE FROM hunter_qsos WHERE id = ?').bind(id).run().catch(() => undefined);
-        throw err;
-      }
+        .run();
+      id = existing.id;
+    } else {
+      const res = await c.env.DB.prepare(
+        `INSERT INTO hunter_qsos
+         (user_id, callsign, site_ref, activator_callsign, band, mode, qso_date, outfit_color, points,
+          p2p, p2p_ref, source, source_activation_id, log_file_name, log_file_size, log_file_key, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'self', NULL, ?, ?, ?, ?)`,
+      )
+        .bind(
+          user.id,
+          user.callsign,
+          data.site_ref,
+          data.activator_callsign,
+          band || null,
+          mode || null,
+          data.qso_date,
+          data.outfit_color || null,
+          points,
+          isP2p ? 1 : 0,
+          p2pRef,
+          fileName,
+          fileSize,
+          fileKey,
+          now,
+        )
+        .run();
+      id = Number(res.meta.last_row_id);
     }
   } catch (err) {
-    console.error('hunter qso insert failed', err);
+    console.error('hunter qso save failed', err);
+    if (fileKey) await c.env.LOGS.delete(fileKey).catch(() => undefined);
     return jsonError(c, 500, 'INTERNAL', '保存通联记录失败，请稍后再试');
   }
 
@@ -142,7 +199,7 @@ app.post('/', requireAuth, async (c) => {
   const row = await c.env.DB.prepare(`SELECT ${QSO_COLUMNS} FROM hunter_qsos WHERE id = ?`)
     .bind(id)
     .first<HunterRow>();
-  return c.json({ qso: row }, 201);
+  return c.json({ qso: row, upgraded: Boolean(existing) }, existing ? 200 : 201);
 });
 
 app.get('/:id/log', requireAuth, async (c) => {
@@ -151,28 +208,30 @@ app.get('/:id/log', requireAuth, async (c) => {
   const id = parseId(c.req.param('id'));
   if (!id) return jsonError(c, 400, 'VALIDATION', '无效的 ID');
   const row = await c.env.DB.prepare(
-    `SELECT h.user_id, h.log_file_name, l.content
+    `SELECT h.user_id, h.log_file_name, h.log_file_key, l.content
      FROM hunter_qsos h LEFT JOIN hunter_logs l ON l.hunter_qso_id = h.id
      WHERE h.id = ?`,
   )
     .bind(id)
-    .first<{ user_id: number; log_file_name: string | null; content: unknown }>();
+    .first<{ user_id: number; log_file_name: string | null; log_file_key: string | null; content: unknown }>();
   if (!row) return jsonError(c, 404, 'NOT_FOUND', '记录不存在');
   if (row.user_id !== user.id && user.role !== 'admin') {
     return jsonError(c, 403, 'FORBIDDEN', '无权查看该日志文件');
   }
   if (!row.log_file_name) return jsonError(c, 404, 'FILE_NOT_FOUND', '这条记录没有上传日志文件');
+  const filename = sanitizeFilename(row.log_file_name || 'fota-log.adi');
+  const headers = {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${filename}"`,
+    'Cache-Control': 'private, no-store',
+  };
+  if (row.log_file_key) {
+    const object = await c.env.LOGS.get(row.log_file_key);
+    if (object) return new Response(object.body as unknown as BodyInit, { headers });
+  }
   const bytes = toBytes(row.content);
   if (!bytes) return jsonError(c, 404, 'FILE_NOT_FOUND', '日志文件已不存在');
-  const filename = sanitizeFilename(row.log_file_name || 'fota-log.adi');
-  return new Response(bytes as unknown as BodyInit, {
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': String(bytes.byteLength),
-      'Cache-Control': 'private, no-store',
-    },
-  });
+  return new Response(bytes as unknown as BodyInit, { headers: { ...headers, 'Content-Length': String(bytes.byteLength) } });
 });
 
 app.delete('/:id', requireAuth, async (c) => {
@@ -180,13 +239,14 @@ app.delete('/:id', requireAuth, async (c) => {
   if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
   const id = parseId(c.req.param('id'));
   if (!id) return jsonError(c, 400, 'VALIDATION', '无效的 ID');
-  const row = await c.env.DB.prepare('SELECT user_id FROM hunter_qsos WHERE id = ?')
+  const row = await c.env.DB.prepare('SELECT user_id, log_file_key FROM hunter_qsos WHERE id = ?')
     .bind(id)
-    .first<{ user_id: number }>();
+    .first<{ user_id: number; log_file_key: string | null }>();
   if (!row) return jsonError(c, 404, 'NOT_FOUND', '记录不存在');
   if (row.user_id !== user.id && user.role !== 'admin') {
     return jsonError(c, 403, 'FORBIDDEN', '只能删除自己的通联记录');
   }
+  if (row.log_file_key) await c.env.LOGS.delete(row.log_file_key).catch(() => undefined);
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM hunter_logs WHERE hunter_qso_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM hunter_qsos WHERE id = ?').bind(id),

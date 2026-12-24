@@ -29,5 +29,9 @@ migrations_dir = "migrations"
 binding = "KV"
 id = "879200f194654b33b903f78d03d8d59e"
 
+[[r2_buckets]]
+binding = "LOGS"
+bucket_name = "fota-logs"
+
 [observability]
 enabled = true

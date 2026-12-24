@@ -68,9 +68,35 @@ export interface HunterQso {
   qso_date: string;
   outfit_color: string | null;
   points: number;
+  p2p: number;
+  p2p_ref: string | null;
+  source: string;
   log_file_name: string | null;
   log_file_size: number | null;
   created_at: number;
+}
+
+export interface Schedule {
+  id: number;
+  user_id: number;
+  callsign: string;
+  site_ref: string;
+  starts_at: number;
+  duration_minutes: number;
+  band: string | null;
+  mode: string | null;
+  comment: string | null;
+  created_at: number;
+  site_name?: string | null;
+  site_type?: string | null;
+}
+
+export interface AchievementItem {
+  key: string;
+  group: 'act' | 'hunt' | 'p2p' | 'rover' | 'repeat';
+  target: number;
+  current: number;
+  earned: boolean;
 }
 
 export interface OverviewStats {
@@ -110,8 +136,11 @@ export interface DashboardData {
     summits: number;
     waters: number;
     dressedActivations: number;
+    hunterSites: number;
+    p2pCount: number;
   };
   tier: { current: string; next: string | null };
+  achievements: AchievementItem[];
 }
 
 export interface AdminUser {

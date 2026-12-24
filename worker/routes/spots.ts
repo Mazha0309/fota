@@ -18,6 +18,7 @@ interface SpotRow {
 }
 
 const app = new Hono<AppEnv>();
+const SPOT_TTL_MINUTES = 30;
 
 app.get('/', async (c) => {
   const limitRaw = Number(c.req.query('limit') ?? 50);
@@ -57,7 +58,6 @@ const spotSchema = z.object({
     .refine((v) => /^[A-Z0-9/+-]{1,12}$/.test(v), '模式格式不正确'),
   comment: z.string().trim().max(240).optional().default(''),
   outfit_color: z.string().trim().max(30).optional().default(''),
-  duration_minutes: z.coerce.number().int().min(15).max(240).optional().default(120),
 });
 
 app.post('/', requireAuth, async (c) => {
@@ -73,7 +73,7 @@ app.post('/', requireAuth, async (c) => {
   if (!site) return jsonError(c, 400, 'SITE_NOT_FOUND', '这个参考编号还没登记，请先到场地页登记');
 
   const now = Date.now();
-  const expiresAt = now + data.duration_minutes * 60_000;
+  const expiresAt = now + SPOT_TTL_MINUTES * 60_000;
   const res = await c.env.DB.prepare(
     `INSERT INTO spots (user_id, callsign, ref, freq_khz, mode, comment, outfit_color, spotted_at, expires_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -100,11 +100,39 @@ app.post('/', requireAuth, async (c) => {
   return c.json(
     {
       spot: row
-        ? { ...row, remaining_minutes: Math.round((expiresAt - now) / 60000), mine: true }
+        ? { ...row, remaining_minutes: SPOT_TTL_MINUTES, mine: true }
         : null,
     },
     201,
   );
+});
+
+app.post('/:id/respot', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
+  const id = parseId(c.req.param('id'));
+  if (!id) return jsonError(c, 400, 'VALIDATION', '无效的 ID');
+  const now = Date.now();
+  const row = await c.env.DB.prepare(
+    'SELECT id, user_id, callsign, ref, freq_khz, mode, comment, outfit_color, spotted_at, expires_at FROM spots WHERE id = ?',
+  )
+    .bind(id)
+    .first<SpotRow>();
+  if (!row) return jsonError(c, 404, 'NOT_FOUND', '这条 Spot 已经不存在了');
+  const expiresAt = now + SPOT_TTL_MINUTES * 60_000;
+  await c.env.DB.prepare('UPDATE spots SET spotted_at = ?, expires_at = ? WHERE id = ?')
+    .bind(now, expiresAt, id)
+    .run();
+  await bustStats(c);
+  return c.json({
+    spot: {
+      ...row,
+      spotted_at: now,
+      expires_at: expiresAt,
+      remaining_minutes: SPOT_TTL_MINUTES,
+      mine: row.user_id === user.id,
+    },
+  });
 });
 
 app.delete('/:id', requireAuth, async (c) => {

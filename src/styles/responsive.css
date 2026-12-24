@@ -481,3 +481,37 @@
     padding: 16px;
   }
 }
+
+@media (max-width: 720px) {
+  .achievements-card {
+    padding: 18px;
+  }
+
+  .ach-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  .ach-badge {
+    min-height: 108px;
+    padding: 10px 11px;
+  }
+}
+
+@media (max-width: 960px) {
+  .schedule-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-aside {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .schedule-item {
+    padding: 15px;
+    border-left-width: 7px;
+  }
+}

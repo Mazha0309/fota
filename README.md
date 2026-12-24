@@ -6,14 +6,15 @@
 - 线上地址：<https://fota.mazha0309.com> · <https://fota.mazha0309.top> · <https://fota.小南梁.com>（自定义域名绑定在 `wrangler.toml` 的 `routes` 中）
 - 中文默认界面 + English 切换
 - 账号注册 / 登录（呼号 + 密码 + 确认密码），第一位注册的用户自动成为管理员；登录后可在控制台修改密码，忘记密码可联系管理员重置
-- 实时 **Spot 板**：发布激活台频率 / 模式 / 着装主色，到期自动过期
+- 实时 **Spot 板（POTA 风格）**：Spot 30 分钟无新报点自动过期，任何登录用户可 Respot 续期或 QRT 下线；支持最多提前 60 天发布**激活预告**
 - **场地登记（仅管理员）**：公园 / 山顶 / 水边 / 街头 / 阳台，自动分配 `FOTA-CN-0001` 参考编号；普通用户可浏览并直接去 Spot
-- **激活日志**：在线提交通联数、主色通联数、便携 / 非日常 / 自制天线加成，实时预览得分；按规则 v1.1 必须上传 ADIF / CSV / TXT 日志（≤ 1 MB，存入 D1），且激活日期须在提交日前 14 天内
-- **猎人通联**：记录与激活者的 QSO 得分，可选上传日志（≤ 1 MB，存入 D1）
-- **排行榜 / 等级**：铜 → 银 → 金 → 白金，按规则 v1.1 自动计算
+- **激活日志（规则 v2.0）**：单 UTC 日、单场地、≥10 条有效 QSO；必须上传 ADIF / CSV 日志（≤ 1 MB，存入 R2），服务端解析 QSO 数量、自动去重、禁止未来日期与自通联；同一场地同一 UTC 日只允许一次激活；实时预览得分
+- **猎人通联**：可自报 QSO 与可选日志（≤ 1 MB，存入 R2）；激活者日志解析后自动为匹配呼号的注册猎人记分；支持 **Park-to-Park（P2P）** 勾选与场地编号
+- **成就系统**：POTA 风格成就徽章（不同激活 / 猎取场地数、P2P、Rover 单日多场地、常客），控制台展示进度
+- **排行榜 / 等级**：铜 → 银 → 金 → 白金，按规则 v2.0 自动计算
 - **规则页**：双语 Markdown 渲染；管理员可在 `/admin` 在线编辑中英文规则，并管理用户（重置密码、设置 / 取消管理员）
 
-技术栈：Vite + React 19 + TypeScript + React Router 7 + Hono 5 + Cloudflare Workers + D1 + KV，样式为手写 CSS（无 Tailwind）。
+技术栈：Vite + React 19 + TypeScript + React Router 7 + Hono 5 + Cloudflare Workers + D1 + KV + R2，样式为手写 CSS（无 Tailwind）。
 
 ---
 
@@ -53,9 +54,10 @@ pnpm preview               # 先 pnpm build，再 wrangler dev --port 8787
 pnpm wrangler login
 pnpm wrangler whoami
 
-# 2. 创建 D1 数据库、KV 命名空间
+# 2. 创建 D1 数据库、KV 命名空间、R2 存储桶（需先在控制台开通 R2）
 pnpm wrangler d1 create fota-db
 pnpm wrangler kv namespace create KV
+pnpm wrangler r2 bucket create fota-logs
 ```
 
 把命令输出的真实 ID 填进 `wrangler.toml`：
@@ -111,6 +113,7 @@ gh repo create Mazha0309/fota --public --source . --remote origin --push
 - Account · Workers Scripts · Edit
 - Account · D1 · Edit
 - Account · Workers KV Storage · Edit
+- Account · Workers R2 Storage · Edit
 - Account · Account Settings · Read（用于 `whoami` / 账号校验）
 
 然后写入 GitHub 仓库 Secrets：
@@ -154,7 +157,8 @@ src/
 
 - 会话：KV `sess:<token>`，有效期 30 天，HttpOnly + SameSite=Lax Cookie `fota_session`（HTTPS 下自动带 Secure）
 - 规则、站点 / Spot 统计等热点数据缓存在 KV（`cache:*`，短 TTL）；写操作会主动清除相关缓存
-- 激活日志文件以 BLOB 存入 D1 的 `activation_logs` 表（单文件 ≤ 1 MB，独立于 `activations` 主表），仅本人或管理员可下载 / 删除
+- 激活 / 猎人日志文件存入 R2 存储桶 `fota-logs`（键 `logs/activations/...` 与 `logs/hunters/...`，单文件 ≤ 1 MB），仅本人或管理员可下载 / 删除；旧版 D1 BLOB 表 `activation_logs` / `hunter_logs` 保留为兼容回退
+- 激活者日志解析结果会自动写入 `hunter_qsos`（`source = 'activator_log'`），删除激活记录时同步撤销；猎人自报同一 QSO 会升级该记录而不会重复计分
 - 删除场地不会级联删除历史激活记录（积分保留），但该参考编号无法再被新 Spot / 激活使用
 
 ### API 一览
@@ -168,16 +172,20 @@ src/
 | PUT | `/api/admin/users/:id/password` | 重置用户密码（管理员） |
 | PUT | `/api/admin/users/:id/role` | 设置 / 取消管理员（管理员，不能改自己） |
 | GET / PUT | `/api/rules` | 读取（公开）/ 更新（管理员）规则 |
-| GET / POST | `/api/spots` | 当前有效 Spot 列表 / 发布 Spot（需登录） |
-| DELETE | `/api/spots/:id` | 删除自己的 Spot（管理员可删全部） |
+| GET / POST | `/api/spots` | 当前有效 Spot 列表 / 发布 Spot（30 分钟有效期，需登录） |
+| POST | `/api/spots/:id/respot` | Respot 续期 30 分钟（需登录） |
+| DELETE | `/api/spots/:id` | QRT 下线自己的 Spot（管理员可删全部） |
+| GET / POST | `/api/schedules` | 激活预告列表 / 发布预告（需登录，最多提前 60 天） |
+| DELETE | `/api/schedules/:id` | 删除自己的预告（管理员可删全部） |
 | GET / POST | `/api/sites` | 搜索场地 / 登记场地（仅管理员） |
 | DELETE | `/api/sites/:ref` | 删除场地（管理员） |
 | GET | `/api/activations/mine` | 我的激活记录 |
-| POST | `/api/activations` | 提交激活（multipart，可选 `log_file`） |
+| POST | `/api/activations` | 提交激活（multipart；`log_file` 必填，解析 ADIF/CSV 自动统计 QSO 并给猎人自动记分） |
 | GET / DELETE | `/api/activations/:id[/log]` | 下载日志 / 删除激活记录 |
 | GET | `/api/hunter-qsos/mine` | 我的猎人通联记录 |
-| POST | `/api/hunter-qsos` | 提交猎人通联（需登录） |
+| POST | `/api/hunter-qsos` | 提交猎人通联（multipart，可选 `log_file`、`p2p`、`p2p_ref`；需登录） |
+| GET | `/api/hunter-qsos/:id/log` | 下载猎人通联日志（本人或管理员） |
 | DELETE | `/api/hunter-qsos/:id` | 删除猎人通联 |
-| GET | `/api/dashboard` | 控制台统计与等级进度 |
+| GET | `/api/dashboard` | 控制台统计、等级进度与成就徽章 |
 | GET | `/api/leaderboard` | 排行榜 |
 | GET | `/api/stats` | 首页总览统计 |

@@ -1,25 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Award,
+  Compass,
   Download,
   FileText,
   Lock,
   MapPin,
   PencilRuler,
   Radio,
+  Repeat,
   Send,
   Signal,
   Sparkles,
   Trash2,
   Trophy,
   Upload,
+  Users,
 } from 'lucide-react';
 import { Notice, SiteTypeBadge, Spinner, TierBadge } from '../components/Badges';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { formatDateTime, todayISO } from '../lib/format';
 import { useLang } from '../lib/i18n';
-import type { Activation, DashboardData, HunterQso, Site } from '../types';
+import type { AchievementItem, Activation, DashboardData, HunterQso, Site } from '../types';
+import { parseLogText } from '../../shared/logparser';
 import {
   MODES,
   TIERS,
@@ -42,7 +47,9 @@ export function DashboardPage() {
   // Activation form
   const [actSite, setActSite] = useState('');
   const [actDate, setActDate] = useState(todayISO());
-  const [qsoCount, setQsoCount] = useState('10');
+  const [qsoCount, setQsoCount] = useState('0');
+  const [parseStatus, setParseStatus] = useState<'idle' | 'parsing' | 'ok' | 'error'>('idle');
+  const [parseMsg, setParseMsg] = useState('');
   const [colorQsos, setColorQsos] = useState('0');
   const [band, setBand] = useState('');
   const [mode, setMode] = useState('SSB');
@@ -63,6 +70,8 @@ export function DashboardPage() {
   const [huntBand, setHuntBand] = useState('');
   const [huntMode, setHuntMode] = useState('SSB');
   const [huntColor, setHuntColor] = useState('');
+  const [huntP2p, setHuntP2p] = useState(false);
+  const [huntP2pRef, setHuntP2pRef] = useState('');
   const [huntFile, setHuntFile] = useState<File | null>(null);
   const huntFileRef = useRef<HTMLInputElement | null>(null);
   const [huntNotice, setHuntNotice] = useState('');
@@ -154,6 +163,40 @@ export function DashboardPage() {
 
   const nextTier = dash?.tier.next ? TIERS.find((x) => x.key === dash.tier.next) ?? null : null;
 
+  const handleActFileChange = async (picked: File | null) => {
+    setFile(picked);
+    setActNotice('');
+    setActError('');
+    if (!picked) {
+      setQsoCount('0');
+      setParseStatus('idle');
+      setParseMsg('');
+      return;
+    }
+    setParseStatus('parsing');
+    setParseMsg(t('dash.act.parse_parsing'));
+    try {
+      const text = await picked.text();
+      const result = parseLogText(picked.name, text);
+      if (result.issues.length > 0) {
+        const first = result.issues[0];
+        setQsoCount('0');
+        setParseStatus('error');
+        setParseMsg(t('dash.act.parse_error', { msg: first.row > 0 ? `#${first.row} ${first.message}` : first.message }));
+        return;
+      }
+      setQsoCount(String(result.qsoCount));
+      setColorQsos((prev) => String(Math.min(Number(prev) || 0, result.qsoCount)));
+      if (result.dates.length === 1) setActDate(result.dates[0]);
+      setParseStatus('ok');
+      setParseMsg(t('dash.act.parse_ok', { n: result.qsoCount, d: result.duplicates }));
+    } catch {
+      setQsoCount('0');
+      setParseStatus('error');
+      setParseMsg(t('dash.act.parse_error', { msg: 'read error' }));
+    }
+  };
+
   const submitActivation = async (e: FormEvent) => {
     e.preventDefault();
     setActNotice('');
@@ -162,12 +205,15 @@ export function DashboardPage() {
       setActError(t('dash.act.log_required'));
       return;
     }
+    if (parseStatus === 'error') {
+      setActError(parseMsg);
+      return;
+    }
     setActSubmitting(true);
     try {
       const form = new FormData();
       form.set('site_ref', actSite);
       form.set('activated_at', actDate);
-      form.set('qso_count', String(Math.floor(Number(qsoCount) || 0)));
       form.set('color_qsos', String(Math.max(0, Math.floor(Number(colorQsos) || 0))));
       form.set('band', band);
       form.set('mode', mode);
@@ -176,13 +222,16 @@ export function DashboardPage() {
       form.set('antenna', antenna);
       form.set('notes', notes);
       if (file) form.set('log_file', file);
-      const res = await api<{ activation: Activation }>('/activations', { method: 'POST', body: form });
-      setActNotice(t('dash.act.submitted', { pts: res.activation.total_points }));
-      setQsoCount('10');
+      const res = await api<{ activation: Activation; auto_credited?: number }>('/activations', { method: 'POST', body: form });
+      const extra = res.auto_credited ? ` · ${t('dash.act.auto_credited', { n: res.auto_credited })}` : '';
+      setActNotice(t('dash.act.submitted', { pts: res.activation.total_points }) + extra);
+      setQsoCount('0');
       setColorQsos('0');
       setBand('');
       setNotes('');
       setFile(null);
+      setParseStatus('idle');
+      setParseMsg('');
       if (fileInputRef.current) fileInputRef.current.value = '';
       await loadData();
     } catch (err) {
@@ -206,6 +255,10 @@ export function DashboardPage() {
     e.preventDefault();
     setHuntNotice('');
     setHuntError('');
+    if (huntP2p && !huntP2pRef) {
+      setHuntError(t('dash.hunt.p2p_required'));
+      return;
+    }
     setHuntSubmitting(true);
     try {
       const form = new FormData();
@@ -215,15 +268,23 @@ export function DashboardPage() {
       form.set('mode', huntMode);
       form.set('qso_date', huntDate);
       form.set('outfit_color', huntColor);
+      form.set('p2p', huntP2p ? '1' : '0');
+      if (huntP2p) form.set('p2p_ref', huntP2pRef);
       if (huntFile) form.set('log_file', huntFile);
-      const res = await api<{ qso: HunterQso }>('/hunter-qsos', {
+      const res = await api<{ qso: HunterQso; upgraded?: boolean }>('/hunter-qsos', {
         method: 'POST',
         body: form,
       });
-      setHuntNotice(t('dash.hunt.submitted', { pts: res.qso.points }));
+      setHuntNotice(
+        res.upgraded
+          ? t('dash.hunt.upgraded', { pts: res.qso.points })
+          : t('dash.hunt.submitted', { pts: res.qso.points }),
+      );
       setActivator('');
       setHuntBand('');
       setHuntColor('');
+      setHuntP2p(false);
+      setHuntP2pRef('');
       setHuntFile(null);
       if (huntFileRef.current) huntFileRef.current.value = '';
       await loadData();
@@ -447,13 +508,11 @@ export function DashboardPage() {
                           <label htmlFor="act-qso">{t('dash.act.qso_count')}</label>
                           <input
                             id="act-qso"
-                            className="input"
-                            type="number"
-                            min={10}
-                            max={5000}
+                            className="input input-readonly"
+                            type="text"
                             value={qsoCount}
-                            onChange={(e) => setQsoCount(e.target.value)}
-                            required
+                            readOnly
+                            aria-label={t('dash.act.qso_count')}
                           />
                         </div>
                         <div className="field">
@@ -544,9 +603,12 @@ export function DashboardPage() {
                             ref={fileInputRef}
                             type="file"
                             accept=".adi,.adif,.csv,.txt"
-                            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                            onChange={(e) => handleActFileChange(e.target.files?.[0] ?? null)}
                           />
                         </label>
+                        <span className={`log-parse log-parse-${parseStatus}`}>
+                          {parseStatus === 'idle' ? t('dash.act.parse_hint') : parseMsg}
+                        </span>
                       </div>
 
                       <div className="field">
@@ -739,6 +801,41 @@ export function DashboardPage() {
                         />
                       </div>
                       <div className="field">
+                        <label className="check-line" htmlFor="hunt-p2p">
+                          <input
+                            id="hunt-p2p"
+                            type="checkbox"
+                            checked={huntP2p}
+                            onChange={(e) => {
+                              setHuntP2p(e.target.checked);
+                              if (!e.target.checked) setHuntP2pRef('');
+                            }}
+                          />
+                          <span>{t('dash.hunt.p2p')}</span>
+                        </label>
+                      </div>
+                      {huntP2p && (
+                        <div className="field">
+                          <label htmlFor="hunt-p2p-ref">{t('dash.hunt.p2p_ref')}</label>
+                          <select
+                            id="hunt-p2p-ref"
+                            className="input"
+                            value={huntP2pRef}
+                            onChange={(e) => setHuntP2pRef(e.target.value)}
+                            required
+                          >
+                            <option value="">{t('dash.hunt.p2p_placeholder')}</option>
+                            {sites
+                              .filter((s) => s.ref !== huntRef)
+                              .map((s) => (
+                                <option key={s.ref} value={s.ref}>
+                                  {s.ref} · {s.name}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      )}
+                      <div className="field">
                         <label htmlFor="hunt-file">{t('dash.hunt.logfile')}</label>
                         <label className="file-drop" htmlFor="hunt-file">
                           <Upload size={17} />
@@ -794,6 +891,10 @@ export function DashboardPage() {
                                   {t('dash.color_label')}: {q.outfit_color}
                                 </span>
                               )}
+                              {q.p2p === 1 && <span className="tag-p2p">P2P{q.p2p_ref ? ` · ${q.p2p_ref}` : ''}</span>}
+                              <span className={q.source === 'activator_log' ? 'tag-auto' : 'tag-self'}>
+                                {q.source === 'activator_log' ? t('dash.hunt.source_log') : t('dash.hunt.source_self')}
+                              </span>
                             </div>
                             <div className="log-meta">
                               <span>{formatDateTime(q.created_at, lang)}</span>
@@ -820,6 +921,8 @@ export function DashboardPage() {
                 </section>
               </div>
             )}
+
+            {dash.achievements && <AchievementBoard achievements={dash.achievements} />}
 
             <section className="account-card card">
               <div className="account-head">
@@ -909,5 +1012,80 @@ function ProgressRow({
         <span className={`progress-fill fill-${tone}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+const ACH_ICONS: Record<AchievementItem['group'], typeof MapPin> = {
+  act: MapPin,
+  hunt: Signal,
+  p2p: Users,
+  rover: Compass,
+  repeat: Repeat,
+};
+
+const ACH_GROUPS: AchievementItem['group'][] = ['act', 'hunt', 'p2p', 'rover', 'repeat'];
+
+function achTitle(key: string, t: (k: string) => string): string {
+  const [group, tier] = key.split('.');
+  if (group === 'act' || group === 'hunt') return t(`ach.tier.${tier}`);
+  return t(`ach.${group}.${tier}`);
+}
+
+function AchievementBoard({ achievements }: { achievements: AchievementItem[] }) {
+  const { t } = useLang();
+  const earnedCount = achievements.filter((a) => a.earned).length;
+  return (
+    <section className="achievements-card card">
+      <div className="achievements-head">
+        <div>
+          <span className="section-kicker">
+            <Award size={13} /> {t('ach.title')}
+          </span>
+          <h2>{t('ach.title')}</h2>
+          <p>{t('ach.sub')}</p>
+        </div>
+        <span className="count-pill">
+          <Award size={14} /> {earnedCount} / {achievements.length}
+        </span>
+      </div>
+      <div className="ach-groups">
+        {ACH_GROUPS.map((group) => {
+          const items = achievements.filter((a) => a.group === group);
+          if (items.length === 0) return null;
+          const Icon = ACH_ICONS[group];
+          return (
+            <div key={group} className="ach-group">
+              <div className="ach-group-title">
+                <Icon size={14} /> {t(`ach.group.${group}`)}
+              </div>
+              <div className="ach-grid">
+                {items.map((item) => {
+                  const pct = Math.min(100, Math.round((item.current / item.target) * 100));
+                  return (
+                    <article
+                      key={item.key}
+                      className={`ach-badge ${item.earned ? 'is-earned' : 'is-locked'}`}
+                      title={t(`ach.${item.group}.desc`, { n: item.target })}
+                    >
+                      <div className="ach-badge-top">
+                        <span className="ach-badge-icon">
+                          <Icon size={15} />
+                        </span>
+                        {item.earned ? <span className="ach-earned-tag">{t('ach.earned')}</span> : <span className="ach-progress-num">{item.current}/{item.target}</span>}
+                      </div>
+                      <strong className="ach-badge-name">{achTitle(item.key, t)}</strong>
+                      <span className="ach-badge-desc">{t(`ach.${item.group}.desc`, { n: item.target })}</span>
+                      <div className="ach-bar">
+                        <span style={{ width: `${pct}%` }} />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

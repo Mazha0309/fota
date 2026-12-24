@@ -625,3 +625,210 @@
 .admin-row-actions .btn:hover {
   box-shadow: 3px 3px 0 var(--ink);
 }
+
+/* POTA alignment: log parser, P2P, achievements --------------------------- */
+
+.input-readonly {
+  background: var(--mint-soft);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  cursor: default;
+}
+
+.log-parse {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.log-parse-ok {
+  color: #0f766e;
+}
+
+.log-parse-error {
+  color: #c0262d;
+  font-weight: 500;
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.check-line input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--pink);
+  cursor: pointer;
+}
+
+.log-tags .tag-p2p {
+  border-color: var(--ink);
+  background: var(--butter-soft);
+  font-weight: 700;
+}
+
+.log-tags .tag-auto {
+  background: var(--lilac-soft);
+}
+
+.log-tags .tag-self {
+  background: var(--mint-soft);
+}
+
+.achievements-card {
+  margin-top: 26px;
+  padding: 22px 24px;
+}
+
+.achievements-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.achievements-head h2 {
+  margin: 6px 0 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.achievements-head p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.ach-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ach-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.ach-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 116px;
+  padding: 12px 13px;
+  border: var(--line);
+  border-radius: 14px;
+  background: var(--paper-2);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.ach-badge.is-earned {
+  background: linear-gradient(140deg, #fff6d8, var(--butter-soft));
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.ach-badge.is-locked {
+  border-style: dashed;
+  background: rgba(255, 250, 240, 0.65);
+  box-shadow: none;
+  opacity: 0.66;
+}
+
+.ach-badge-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ach-badge-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--ink);
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+.ach-badge.is-earned .ach-badge-icon {
+  background: var(--butter);
+}
+
+.ach-earned-tag {
+  padding: 2px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ach-progress-num {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+}
+
+.ach-badge-name {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.ach-badge-desc {
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.ach-bar {
+  height: 6px;
+  margin-top: auto;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.ach-bar span {
+  display: block;
+  height: 100%;
+  border-right: 1.5px solid var(--ink);
+  background: var(--pink);
+}

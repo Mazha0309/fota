@@ -1,11 +1,11 @@
-# FOTA (Femboys On The Air) Rules v1.3
+# FOTA (Femboys On The Air) Rules v2.0
 
 ## 1. General
 
 - Name: Femboys On The Air, abbreviated FOTA
 - Call: `CQ FOTA`
 - Nature: an informal, community-run activity, not affiliated with any official organization
-- **Dress code is completely free, but a bit of flair is encouraged**: skirts, thigh-highs, JK, suits, and outdoor shells are all welcome. See Section 7 for bonus points
+- **Dress code is completely free, but a bit of flair is encouraged**: skirts, thigh-highs, JK, suits, and outdoor shells are all welcome. See Section 8 for bonus points
 - No identity disclosure or photos required. All "vibe points" are self-reported on the honor system
 - If someone asks what the F stands for: "Femboys — mostly Friendly"
 
@@ -13,9 +13,9 @@
 
 | Role | Definition |
 |---|---|
-| Activator | Operator setting up and making contacts from within a FOTA site |
-| Hunter | Operator who completes a contact with an activator |
-| Spotter | Person who posts the activator's frequency and mode on a spotting platform |
+| Activator | Operator setting up a station and making contacts from within a FOTA site |
+| Hunter | Operator who completes a contact with an activator. If also activating another FOTA site at the same time, the contact can be logged as Park-to-Park |
+| Spotter | Anyone who posts or respots an activator's frequency and mode on the Spot board (any signed-in user, no contact required) |
 
 ## 3. Site Types and Reference Numbers
 
@@ -33,90 +33,123 @@ A FOTA site is an outdoor place open to the public, where radio operation is leg
 - Each site is registered once, with name, coordinates, and type
 - If a site is registered more than once, the earliest entry stands
 - Sites are registered and removed by admins only; reference numbers are globally unique
+- The activator and all equipment must be within the site boundary; do not operate from private property
 
-## 4. Valid QSO Requirements
+## 4. Eligible QSOs
 
-A contact counts toward the score only if:
+A QSO counts only when:
 
-1. Both stations exchange full callsigns;
-2. Both stations exchange signal reports (RST);
+1. Both operators use callsigns they legally hold under local regulations and exchange full callsigns;
+2. Signal reports (RST) are exchanged;
 3. The activator gives the FOTA reference of the site;
-4. Both stations use callsigns legally held by the operators under local regulations;
-5. The same band, same mode, same callsign counts only once per day.
+4. **Land repeaters are not allowed**: contacts via land repeaters earn no points (satellite contacts are allowed);
+5. **Relays are prohibited**: no third party may relay callsigns, signal reports, or site references;
+6. **Fully automated QSOs are prohibited**: each contact must be made directly by both operators; you cannot work yourself;
+7. **Duplicate rule**: the same activator, hunter, site, band, mode, and UTC date counts only once.
 
-**Optional vibe item (voluntary for both stations):** additionally exchange "today's main outfit color" (a color name or hex code both work). If completed, the QSO earns +1 bonus vibe point. If the other station declines, no problem — just reply `no dress code`.
+**Optional vibe item (mutual, voluntary)**: exchange today's outfit main color (a color name or hex code works). If completed, that QSO earns +1 vibe point. If the other station declines, just say `no dress code`.
 
-Modes are unrestricted (SSB / CW / FM / FT8 / FT4, etc.), subject to local regulations and band plans.
+Any mode is welcome (SSB / CW / FM / FT8 / FT4, etc.) as long as local regulations and band plans are respected. FOTA is not a contest, so WARC bands are allowed.
 
-**Sample QSO (playful version):**
+**Example exchange (vibe edition):**
 
 ```
 Activator: CQ FOTA, this is BG7XXX portable at FOTA-CN-0123, listening.
 Hunter:    BG7XXX, this is BG1YYY, you're 59.
-Activator: BG1YYY, you're 59. Outfit color today?
-Hunter:    Pink with white trim. 73!
+Activator: BG1YYY, you're 59. Today's main color?
+Hunter:    Pink, with white trim. 73!
 ```
+
+**Park-to-Park (P2P)**: if the hunter is also activating another FOTA site at the same time, a valid QSO with the activator can be logged as P2P. Tick P2P and enter your own site reference when logging the hunter QSO to earn +1 bonus point and count toward the P2P achievement. The two site references must differ.
 
 ## 5. Activation Rules
 
 - A minimum of **10 valid QSOs** counts as one complete activation; fewer earn no points.
-- Operation must take place within the site boundary. One operator may activate multiple sites per day, each requiring its own 10 QSOs.
+- One activation must take place within a **single UTC day** and at a **single site**; every QSO in the submitted log must share the same `QSO_DATE`, equal to the activation date.
+- Multiple outings at the same site on the same UTC day are **combined**: merge them into one log. A user may submit only one activation per site per UTC day.
+- Operation must take place within the site boundary; one operator may activate multiple sites in one day, each with its own 10 QSOs and separate submission.
 - Portable power earns bonus points; mains power is allowed but earns no bonus.
 - Antennas are unrestricted. **A homebrew antenna (clothes-drying rack included) earns +1 bonus**, provided it actually works.
 - Completing an activation in **non-everyday attire** (skirt, thigh-highs, JK, etc., optional) earns **+2 vibe points**, on the honor system, no photo required.
-- Within **14 days** after the activation, submit and upload the log on the website (ADIF `.adi/.adif` / CSV / TXT, max 1 MB per file), including date, band, mode, counterpart callsign, signal report, and site reference. Vibe items are optional.
-- Posting a spot on a spotting platform in advance is recommended.
+- **A log is mandatory**: submit and upload it on the website. ADIF (`.adi/.adif`) and CSV (`.csv/.txt`) are accepted, max 1 MB per file. QSO count, deduplication and dates are taken from the website's log parser.
+  - Required ADIF fields: `CALL`, `QSO_DATE` (UTC), `TIME_ON` (UTC), `BAND`, `MODE` (or `SUBMODE`)
+  - Required CSV header columns: `CALL`, `QSO_DATE`, `TIME_ON`, `MODE`, and `BAND` or `FREQ` (MHz is mapped to a band automatically)
+  - Duplicate QSOs (same call / mode / UTC date / band / park) are removed automatically; logs with future dates or your own callsign are rejected
+- There is no log submission deadline, but upload promptly so hunters get credit. Deleting an activation also revokes the hunter credits generated automatically from its log.
+- Posting a spot or schedule on the Spot board in advance is recommended.
 
 ## 6. Hunter Rules
 
-- A valid QSO with an active FOTA station earns hunter points.
-- The same activator on the same band and mode counts only once per day.
-- Hunters do not need to report a site reference, but **are welcome to share today's main color**.
-- Hunters may also upload a log file when logging a QSO (ADIF `.adi/.adif` / CSV / TXT, max 1 MB per file, optional).
+- Completing a valid QSO with an active FOTA station earns hunter points.
+- The same activator, site, band, mode, and UTC date counts only once.
+- Hunters do not need to report a site reference, but **sharing today's main color is welcome**.
+- Hunters may optionally upload a log when logging a QSO (ADIF `.adi/.adif` / CSV / TXT, max 1 MB per file).
+- **Auto credit from activator logs**: once an activator's log is parsed, QSOs whose callsigns match registered users automatically credit those hunters +1 point each (no color or P2P bonus). Hunters can later self-log color / P2P / a log file to upgrade that record; it is never double-counted.
+- **Park-to-Park**: if the hunter is also activating another FOTA site, tick P2P and enter their own site reference for +1 bonus point on that QSO.
 
-## 7. Points
+## 7. Spots and Schedules
+
+- Each spot on the Spot board expires **30 minutes** after the last spot or respot.
+- Any signed-in user may spot or respot (extend by 30 minutes) any FOTA activator, even without having worked them. Short remarks like "59 in …" are welcome.
+- Activators can mark their own spot QRT (take it down) at any time.
+- **Scheduled activations** may be posted up to 60 days in advance (site, start time, expected duration, band, mode, comment); they disappear from the list once their end time has passed.
+
+## 8. Points
 
 | Item | Points |
 |---|---|
-| Completing an activation (≥10 QSO) | 10 |
-| Each valid QSO (counted for both sides) | 1 |
-| Exchanging today's main outfit color in a QSO (both opt in) | +1 bonus |
-| Activation in non-everyday attire | +2 bonus |
+| Complete an activation (≥10 QSOs) | 10 |
+| Each valid QSO (both sides) | 1 |
+| Main color exchanged during the QSO (optional, mutual) | +1 bonus |
+| Park-to-Park (hunter is also activating another FOTA site) | +1 bonus |
+| Non-everyday attire for the activation | +2 bonus |
 | Activating a summit or water site | +5 bonus |
 | Portable power throughout | +3 bonus |
-| Using a homebrew antenna | +1 bonus |
-| Balcony site activation | Halve the total above |
+| Homebrew antenna | +1 bonus |
+| Balcony activation | Points above are halved |
 
-## 8. Award Levels
+## 9. Awards and Achievements
 
-| Level | Name | Community nickname | Requirement |
+### FOTA Points Tiers
+
+| Tier | Name | Community nickname | Requirement |
 |---|---|---|---|
 | Bronze | FOTA Bronze | Beginner Skirt | 50 points |
 | Silver | FOTA Silver | Thigh-Highs | 200 points |
 | Gold | FOTA Gold | Lace Trim | 500 points and ≥10 sites activated |
-| Platinum | FOTA Platinum | Skirt Freedom | 1500 points and ≥30 sites activated, including ≥1 summit and ≥1 water site |
-| Annual | FOTA Top Hunter | — | Most distinct sites hunted in a year; 1 winner per year |
+| Platinum | FOTA Platinum | Skirt Freedom | 1500 points, ≥30 sites activated, with ≥1 summit and ≥1 water site |
 
-- Certificates are electronic, applied for annually; points do not carry over between years.
-- Official names are Bronze / Silver / Gold / Platinum. Nicknames are community usage only and are not printed on certificates (or at most in a corner).
+### Achievement Badges
 
-## 9. Special Events
+Achievements are cumulative across all time (no yearly reset). Progress is shown under "Achievement Badges" on the dashboard.
 
-- **Double Points Month**: every June, all QSO points ×2.
-- **Dress-Up Day**: one day each year; activations completed in non-everyday attire earn double the +2 vibe bonus (+4), still voluntary.
-- **Best Dressed Award**: annual, photos submitted voluntarily, community vote; winner is named "Most Photogenic Ham of the Year".
-- **Drenched Chicken Medal** (informal): complete 3 activations in the rain in a row. Pure honor.
+| Badge | Requirement |
+|---|---|
+| Site Explorer (Activator) | Activate unique sites: Bronze 10 / Silver 20 / Gold 30 / Platinum 40 / Diamond 50 / Sapphire 75 |
+| Site Explorer (Hunter) | Hunt unique sites: Bronze 10 / Silver 20 / Gold 30 / Platinum 40 / Diamond 50 / Sapphire 75 |
+| P2P | 1 / 10 / 25 Park-to-Park QSOs |
+| Rover | Activate 5 / 10 / 15 different sites in a single UTC day |
+| Repeat Oasis | Activate the same site 20 times in total |
 
-## 10. Code of Conduct
+- FOTA also names an annual **FOTA Top Hunter** — the hunter with the most unique sites worked in the year (community honour).
+- Official tier names are Bronze / Silver / Gold / Platinum; nicknames are community slang and are not printed on certificates (or only in a corner).
 
-1. Follow local radio regulations; do not set up in prohibited areas such as railways, airports, private property, or military zones.
-2. Keep contacts polite and concise per amateur radio custom; do not comment on others' callsigns, accents, equipment, or outfits.
-3. Logs must be truthful. No fabrication, logging on behalf of others, or scripted QSO farming. Violators lose their scores.
+## 10. Special Events
+
+- **Dress-up Day**: one day each year when the +2 non-everyday attire bonus doubles to +4 (still voluntary).
+- **Best Dressed Award**: annual community vote with voluntary photo submissions; the winner earns the "Most Photogenic Ham of the Year" title.
+- **Drenched Chicken Medal** (unofficial): complete 3 activations in the rain consecutively — pure bragging rights.
+
+## 11. Code of Conduct
+
+1. Follow local radio regulations. Do not operate from railways, airports, private property, military zones, or other prohibited areas.
+2. Keep contacts polite and concise in the amateur radio tradition. Do not comment on others' callsigns, accents, gear, or outfits.
+3. Logs must be truthful. No fabricated, relayed, or script-farmed contacts; violators forfeit their results.
 4. **Black stockings don't ground — lay down a ground radial.**
 5. Keep thigh-highs and coaxial cable separate.
 6. A closet is not a site; don't set up a Yagi in there.
 
-## 11. Miscellaneous
+## 12. Miscellaneous
 
 - The FOTA community reserves the right of final interpretation; revisions are announced in the community.
 - Just for fun within the community; certificates are commemorative only.

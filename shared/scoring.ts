@@ -39,8 +39,8 @@ export function computeActivationPoints(input: ScoreInput): ScoreBreakdown {
   return { base, bonus, total };
 }
 
-export function computeHunterPoints(outfitColor: string | null | undefined): number {
-  return 1 + (outfitColor && outfitColor.trim() ? 1 : 0);
+export function computeHunterPoints(outfitColor: string | null | undefined, p2p = false): number {
+  return 1 + (outfitColor && outfitColor.trim() ? 1 : 0) + (p2p ? 1 : 0);
 }
 
 export interface TierStats {

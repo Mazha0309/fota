@@ -1,4 +1,4 @@
-import { Clock, MapPin, Radio, Trash2 } from 'lucide-react';
+import { Clock, MapPin, Radio, RefreshCw, Trash2 } from 'lucide-react';
 import { colorToCss, formatFrequency, timeAgo } from '../lib/format';
 import { useLang } from '../lib/i18n';
 import type { Spot } from '../types';
@@ -7,10 +7,11 @@ interface Props {
   spot: Spot;
   canDelete?: boolean;
   onDelete?: (spot: Spot) => void;
+  onRespot?: (spot: Spot) => void;
   compact?: boolean;
 }
 
-export function SpotCard({ spot, canDelete, onDelete, compact = false }: Props) {
+export function SpotCard({ spot, canDelete, onDelete, onRespot, compact = false }: Props) {
   const { t } = useLang();
   const swatch = colorToCss(spot.outfit_color);
   const remaining = Math.max(1, Math.round((spot.expires_at - Date.now()) / 60000));
@@ -43,16 +44,31 @@ export function SpotCard({ spot, canDelete, onDelete, compact = false }: Props) 
           )}
         </div>
       </div>
-      {canDelete && onDelete && (
-        <button
-          type="button"
-          className="icon-btn spot-delete"
-          onClick={() => onDelete(spot)}
-          aria-label={t('common.delete')}
-          title={t('common.delete')}
-        >
-          <Trash2 size={16} />
-        </button>
+      {(onRespot || (canDelete && onDelete)) && (
+        <div className="spot-actions">
+          {onRespot && (
+            <button
+              type="button"
+              className="icon-btn spot-respot"
+              onClick={() => onRespot(spot)}
+              aria-label={t('spots.respot')}
+              title={t('spots.respot')}
+            >
+              <RefreshCw size={16} />
+            </button>
+          )}
+          {canDelete && onDelete && (
+            <button
+              type="button"
+              className="icon-btn spot-delete"
+              onClick={() => onDelete(spot)}
+              aria-label={t('spots.qrt')}
+              title={t('spots.qrt')}
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
+        </div>
       )}
     </article>
   );
