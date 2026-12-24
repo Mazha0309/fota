@@ -1,0 +1,452 @@
+/* ==========================================================================
+   FOTA — responsive
+   ========================================================================== */
+
+@media (max-width: 1080px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tier-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dash-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-form {
+    position: static;
+  }
+
+  .spots-layout,
+  .sites-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+@media (max-width: 960px) {
+  .nav-toggle {
+    display: inline-grid;
+  }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 0;
+    padding: 12px 16px 16px;
+    background: var(--paper);
+    border-bottom: var(--line);
+    box-shadow: 0 6px 0 rgba(27, 23, 48, 0.12);
+  }
+
+  .nav-links.is-open {
+    display: flex;
+  }
+
+  .nav-link {
+    padding: 11px 14px;
+    border-radius: 12px;
+    border-color: transparent;
+  }
+
+  .nav-link-mobile {
+    display: block;
+  }
+
+  .nav-actions {
+    margin-left: auto;
+  }
+
+  .site-header {
+    position: sticky;
+  }
+
+  .nav-wrap {
+    position: relative;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding: 30px 0 26px;
+  }
+
+  .hero-art {
+    justify-self: center;
+    width: min(100%, 380px);
+  }
+
+  .spots-layout,
+  .sites-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .spots-aside,
+  .sites-aside {
+    position: static;
+    order: -1;
+  }
+
+  .spot-preview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-card {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-art {
+    border-right: none;
+    border-bottom: var(--line);
+    padding: 24px 20px;
+  }
+
+  .auth-art-rings {
+    width: 300px;
+    height: 300px;
+  }
+
+  .auth-art-logo {
+    padding: 8px;
+  }
+
+  .auth-art h2 {
+    font-size: 1.5rem;
+  }
+
+  .auth-form {
+    padding: 26px 24px;
+  }
+
+  .podium {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .podium-1 {
+    transform: none;
+  }
+
+  .admin-editors {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .footer-cq {
+    grid-column: span 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .container {
+    width: min(1180px, calc(100% - 24px));
+  }
+
+  .nav-wrap {
+    min-height: 64px;
+    gap: 8px;
+  }
+
+  .brand-name {
+    font-size: 1.25rem;
+  }
+
+  .brand-tag {
+    display: none;
+  }
+
+  .brand svg {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .lang-btn {
+    padding: 0 9px;
+  }
+
+  .nav-text-link {
+    display: none;
+  }
+
+  .user-chip {
+    padding: 7px 9px;
+  }
+
+  .user-chip-call {
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero-title {
+    font-size: clamp(2.35rem, 10.5vw, 3.5rem);
+  }
+
+  .hero-mini-sticker {
+    margin-left: 6px;
+  }
+
+  .lede {
+    font-size: 0.96rem;
+  }
+
+  .hero-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+  }
+
+  .section {
+    padding: 32px 0;
+  }
+
+  .section-title {
+    font-size: 1.55rem;
+  }
+
+  .section-head {
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  .feature-grid,
+  .tier-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tier-card {
+    min-height: 0;
+  }
+
+  .cta-banner {
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+
+  .cta-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cta-sticker {
+    width: 58px;
+    height: 58px;
+    font-size: 1rem;
+  }
+
+  .page-head {
+    padding: 28px 0 18px;
+    gap: 14px;
+  }
+
+  .page-title {
+    font-size: clamp(1.95rem, 9vw, 2.65rem);
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-cream {
+    grid-column: span 2;
+  }
+
+  .site-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rules-stamp {
+    top: -14px;
+    right: -2px;
+    width: 66px;
+    height: 66px;
+  }
+
+  .rules-stamp span {
+    font-size: 0.72rem;
+  }
+
+  .rules-stamp small {
+    font-size: 0.48rem;
+  }
+
+  .rules-stamp em {
+    font-size: 0.44rem;
+  }
+
+  .rules-card {
+    padding: 22px 18px;
+  }
+
+  .prose h1 {
+    padding-right: 0;
+  }
+
+  .prose h2 {
+    margin-top: 26px;
+  }
+
+  .tier-progress {
+    padding: 18px;
+  }
+
+  .tier-progress-head {
+    flex-direction: column;
+  }
+
+  .tier-next-box {
+    padding-top: 0;
+  }
+
+  .log-item {
+    padding: 14px;
+  }
+
+  .points-pill {
+    margin-left: 0;
+  }
+
+  .admin-meta {
+    align-items: stretch;
+  }
+
+  .admin-meta .field {
+    width: 100%;
+  }
+
+  .admin-meta .btn {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .admin-editor textarea {
+    min-height: 380px;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 32px 0 22px;
+  }
+
+  .footer-cq {
+    grid-column: auto;
+    font-size: 2.2rem;
+  }
+
+  .footer-ticker {
+    display: none;
+  }
+
+  .spot-card {
+    padding: 15px;
+    border-left-width: 7px;
+  }
+
+  .spot-callsign {
+    font-size: 1.05rem;
+  }
+
+  .radio-scene {
+    width: min(100%, 330px);
+  }
+
+  .sticker-3 {
+    left: -2%;
+  }
+
+  .sticker-2 {
+    left: -2%;
+  }
+
+  .rules-stamp {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-art {
+    padding: 18px 16px;
+  }
+
+  .auth-art p {
+    display: none;
+  }
+
+  .auth-art-sticker {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .auth-form {
+    padding: 22px 18px;
+  }
+
+  .form-card {
+    padding: 18px;
+  }
+
+  .card-tape {
+    left: 20px;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search-box {
+    flex: 0 0 auto;
+  }
+
+  .chip {
+    padding: 5px 10px;
+    font-size: 0.72rem;
+  }
+
+  .spot-footer {
+    font-size: 0.62rem;
+  }
+
+  .podium-points {
+    font-size: 1.55rem;
+  }
+
+  .list-head {
+    margin-top: 4px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 11px 10px;
+  }
+
+  .footer-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}

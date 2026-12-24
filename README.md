@@ -1,0 +1,178 @@
+# FOTA — Femboys On The Air
+
+一个社区自办的业余无线电户外通联活动网站：带上电台出门设台，通联、报点、记日志、攒积分、拿奖状。  
+名字是整活，规则是正经的，氛围是重要的。
+
+- 中文默认界面 + English 切换
+- 账号注册 / 登录（呼号 + 密码），第一位注册的用户自动成为管理员
+- 实时 **Spot 板**：发布激活台频率 / 模式 / 着装主色，到期自动过期
+- **场地登记**：公园 / 山顶 / 水边 / 街头 / 阳台，自动分配 `FOTA-CN-0001` 参考编号
+- **激活日志**：在线提交通联数、主色通联数、便携 / 非日常 / 自制天线加成，实时预览得分，可上传 ADIF / CSV 日志（≤ 2 MB，存入 R2）
+- **猎人通联**：记录与激活者的 QSO 得分
+- **排行榜 / 等级**：铜 → 银 → 金 → 白金，按规则 v1.1 自动计算
+- **规则页**：双语 Markdown 渲染；管理员可在 `/admin` 在线编辑中英文规则并即时生效
+
+技术栈：Vite + React 19 + TypeScript + React Router 7 + Hono 5 + Cloudflare Workers + D1 + KV + R2，样式为手写 CSS（无 Tailwind）。
+
+---
+
+## 本地开发
+
+环境要求：Node.js ≥ 20、pnpm ≥ 11。Wrangler 的本地 D1 / KV / R2 模拟数据保存在 `.wrangler/`（已 gitignore）。
+
+```bash
+pnpm install
+pnpm db:migrate:local      # 建表并写入规则 v1.1（本地 D1）
+pnpm dev:worker            # 终端 A：wrangler dev，监听 http://127.0.0.1:8787（API + dist 静态资源）
+pnpm dev                   # 终端 B：Vite 开发服务器 http://localhost:5173，/api 代理到 8787
+```
+
+也可以单进程预览生产构建：
+
+```bash
+pnpm preview               # 先 pnpm build，再 wrangler dev --port 8787
+```
+
+打开 <http://127.0.0.1:8787>（或 Vite 的 5173）后，**第一个注册的账号自动成为管理员**。  
+想重置本地数据：停止 wrangler dev，删除 `.wrangler/state`，再执行 `pnpm db:migrate:local`。
+
+### 修改规则内容
+
+- **线上推荐方式**：管理员登录后访问 `/admin`，直接编辑中文 / English Markdown 与版本号并保存，立即生效（缓存会在 5 分钟内自动刷新，保存时同时刷新）。
+- **改初始种子**：编辑 `content/rules.zh.md` / `content/rules.en.md`，修改 `scripts/build-rules-migration.mjs` 里的 `version`，执行 `pnpm rules:build` 重新生成 `migrations/0002_rules_seed.sql`。该迁移只在全新数据库上首次执行时写入，不会覆盖线上已编辑的规则。
+
+---
+
+## 首次部署到 Cloudflare
+
+> 以下命令均在你自己的终端中运行（`wrangler login` 需要浏览器交互授权）。  
+> 需要先确保 Cloudflare 账号已开通 **R2**（控制台 → R2 Object Storage 点一次开通即可，免费额度足够）。
+
+```bash
+# 1. 登录 Cloudflare
+pnpm wrangler login
+pnpm wrangler whoami
+
+# 2. 创建 D1 数据库、KV 命名空间、R2 存储桶
+pnpm wrangler d1 create fota-db
+pnpm wrangler kv namespace create KV
+pnpm wrangler r2 bucket create fota-logs
+```
+
+把命令输出的真实 ID 填进 `wrangler.toml`：
+
+```toml
+[[d1_databases]]
+binding = "DB"
+database_name = "fota-db"
+database_id = "<d1 create 输出的 database_id>"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "<kv namespace create 输出的 id>"
+```
+
+可选：在 `wrangler.toml` 的 `[vars]` 中把 `ADMIN_CALLSIGNS` 设为逗号分隔的呼号，例如 `"BG2ABC,BG7XYZ"`。这些呼号注册时会直接获得管理员权限（第一位注册用户始终是管理员）。
+
+```bash
+# 3. 对线上 D1 执行迁移（建表 + 写入规则 v1.1）
+pnpm db:migrate:remote
+
+# 4. 构建并部署
+pnpm build
+pnpm deploy
+```
+
+部署完成后，终端会打印 `https://fota.<你的子域>.workers.dev`（或你在 Cloudflare 绑定的自定义域名）。打开站点注册第一个账号即可开始使用。
+
+---
+
+## 通过 GitHub 自动部署
+
+仓库已包含 `.github/workflows/deploy.yml`：每次推送到 `main`（或手动触发 workflow_dispatch）都会：
+
+1. 安装依赖并构建前端 + 类型检查
+2. 检查 `wrangler.toml` 中是否仍为占位 ID
+3. 执行 `wrangler d1 migrations apply fota-db --remote`
+4. 执行 `wrangler deploy`
+
+### 1. 创建 GitHub 仓库并推送
+
+```bash
+gh repo create Mazha0309/fota --public --source . --remote origin --push
+# 或者手动在 GitHub 建空仓库后：
+# git remote add origin git@github.com:Mazha0309/fota.git && git push -u origin main
+```
+
+### 2. 配置仓库 Secrets
+
+在 Cloudflare 控制台 **My Profile → API Tokens → Create Token** 创建自定义 Token，至少授予以下权限：
+
+- Account · Workers Scripts · Edit
+- Account · D1 · Edit
+- Account · Workers KV Storage · Edit
+- Account · Workers R2 Storage · Edit
+- Account · Account Settings · Read（用于 `whoami` / 账号校验）
+
+然后写入 GitHub 仓库 Secrets：
+
+```bash
+gh secret set CLOUDFLARE_API_TOKEN --repo Mazha0309/fota
+gh secret set CLOUDFLARE_ACCOUNT_ID --repo Mazha0309/fota
+```
+
+- `CLOUDFLARE_API_TOKEN`：上一步创建的 Token
+- `CLOUDFLARE_ACCOUNT_ID`：Cloudflare 控制台 URL 中的 Account ID，或 `pnpm wrangler whoami` 输出里的 Account ID
+
+配置好后推送任意提交到 `main`，在 GitHub 仓库的 **Actions** 页即可看到部署进度。
+
+> 提示：必须先在上面的「首次部署」中创建好 D1 / KV / R2 并把真实 ID 提交到 `wrangler.toml`，否则 workflow 会在「检查 Cloudflare 资源 ID」这一步主动报错退出。
+
+---
+
+## 项目结构
+
+```
+content/                 规则 Markdown 源文件（zh / en，v1.1）
+migrations/              D1 迁移：0001_init.sql 建表，0002_rules_seed.sql 规则种子
+scripts/                 从 content 生成规则迁移脚本
+shared/scoring.ts        积分与等级计算（前端预览与 Worker 共用）
+worker/
+  index.ts               Hono 应用入口，/api/* 路由与 SPA 静态资源回退
+  auth.ts                PBKDF2-SHA256 密码哈希、KV 会话、鉴权中间件
+  routes/                auth / rules / stats / spots / sites / activations / hunter / dashboard / leaderboard
+src/
+  pages/                 Home / Spots / Sites / Rules / Leaderboard / Dashboard / Admin / AuthPages
+  components/            Layout / SpotCard / Badges / Logo
+  lib/                   api、i18n、format
+  styles/                base / components / pages / dashboard / responsive
+```
+
+### 数据与缓存说明
+
+- 会话：KV `sess:<token>`，有效期 30 天，HttpOnly + SameSite=Lax Cookie `fota_session`（HTTPS 下自动带 Secure）
+- 规则、站点 / Spot 统计等热点数据缓存在 KV（`cache:*`，短 TTL）；写操作会主动清除相关缓存
+- 激活日志文件存入 R2，键为 `logs/<userId>/<uuid>-<sanitized-name>`，仅本人或管理员可下载 / 删除
+- 删除场地不会级联删除历史激活记录（积分保留），但该参考编号无法再被新 Spot / 激活使用
+
+### API 一览
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/auth/register` / `/login` / `/logout` | 注册 / 登录 / 退出 |
+| GET | `/api/auth/me` | 当前登录用户 |
+| GET / PUT | `/api/rules` | 读取（公开）/ 更新（管理员）规则 |
+| GET / POST | `/api/spots` | 当前有效 Spot 列表 / 发布 Spot（需登录） |
+| DELETE | `/api/spots/:id` | 删除自己的 Spot（管理员可删全部） |
+| GET / POST | `/api/sites` | 搜索场地 / 登记场地（需登录） |
+| DELETE | `/api/sites/:ref` | 删除场地（管理员） |
+| GET | `/api/activations/mine` | 我的激活记录 |
+| POST | `/api/activations` | 提交激活（multipart，可选 `log_file`） |
+| GET / DELETE | `/api/activations/:id[/log]` | 下载日志 / 删除激活记录 |
+| GET | `/api/hunter-qsos/mine` | 我的猎人通联记录 |
+| POST | `/api/hunter-qsos` | 提交猎人通联（需登录） |
+| DELETE | `/api/hunter-qsos/:id` | 删除猎人通联 |
+| GET | `/api/dashboard` | 控制台统计与等级进度 |
+| GET | `/api/leaderboard` | 排行榜 |
+| GET | `/api/stats` | 首页总览统计 |
