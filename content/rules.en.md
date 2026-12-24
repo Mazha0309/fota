@@ -1,7 +1,4 @@
-# FOTA (Femboys On The Air) Rules v1.1
-
-> Inspired by POTA / IOTA / SOTA / YOTA / TOTA: take a radio outdoors, set up, make contacts, log them, collect points, earn certificates.
-> The name is a joke. The rules are serious. The vibe matters.
+# FOTA (Femboys On The Air) Rules v1.2
 
 ## 1. General
 
@@ -35,6 +32,7 @@ A FOTA site is an outdoor place open to the public, where radio operation is leg
 - Reference format: `FOTA-<country code>-<number>`, e.g. `FOTA-CN-0001`
 - Each site is registered once, with name, coordinates, and type
 - If a site is registered more than once, the earliest entry stands
+- Sites are registered and removed by admins only; reference numbers are globally unique
 
 ## 4. Valid QSO Requirements
 
@@ -66,7 +64,7 @@ Hunter:    Pink with white trim. 73!
 - Portable power earns bonus points; mains power is allowed but earns no bonus.
 - Antennas are unrestricted. **A homebrew antenna (clothes-drying rack included) earns +1 bonus**, provided it actually works.
 - Completing an activation in **non-everyday attire** (skirt, thigh-highs, JK, etc., optional) earns **+2 vibe points**, on the honor system, no photo required.
-- Submit logs within **14 days** after the activation (ADIF / CSV), including date, band, mode, counterpart callsign, signal report, and site reference. Vibe items are optional.
+- Within **14 days** after the activation, submit and upload the log on the website (ADIF `.adi/.adif` / CSV / TXT, max 1 MB per file), including date, band, mode, counterpart callsign, signal report, and site reference. Vibe items are optional.
 - Posting a spot on a spotting platform in advance is recommended.
 
 ## 6. Hunter Rules

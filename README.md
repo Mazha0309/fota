@@ -1,7 +1,7 @@
 # FOTA — Femboys On The Air
 
 一个社区自办的业余无线电户外通联活动网站：带上电台出门设台，通联、报点、记日志、攒积分、拿奖状。  
-名字是整活，规则是正经的，氛围是重要的。
+把电台，带到户外。CQ FOTA！
 
 - 线上地址：<https://fota.mazha0309.com> · <https://fota.mazha0309.top> · <https://fota.小南梁.com>（自定义域名绑定在 `wrangler.toml` 的 `routes` 中）
 - 中文默认界面 + English 切换
