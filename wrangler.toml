@@ -4,6 +4,10 @@ compatibility_date = "2026-12-24"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+routes = [
+  { pattern = "fota.mazha0309.top", custom_domain = true }
+]
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

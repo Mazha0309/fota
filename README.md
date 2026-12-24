@@ -3,6 +3,7 @@
 一个社区自办的业余无线电户外通联活动网站：带上电台出门设台，通联、报点、记日志、攒积分、拿奖状。  
 名字是整活，规则是正经的，氛围是重要的。
 
+- 线上地址：<https://fota.mazha0309.top>（自定义域名绑定在 `wrangler.toml` 的 `routes` 中）
 - 中文默认界面 + English 切换
 - 账号注册 / 登录（呼号 + 密码），第一位注册的用户自动成为管理员
 - 实时 **Spot 板**：发布激活台频率 / 模式 / 着装主色，到期自动过期
@@ -124,7 +125,10 @@ gh secret set CLOUDFLARE_ACCOUNT_ID --repo Mazha0309/fota
 
 配置好后推送任意提交到 `main`，在 GitHub 仓库的 **Actions** 页即可看到部署进度。
 
-> 提示：必须先在上面的「首次部署」中创建好 D1 / KV 并把真实 ID 提交到 `wrangler.toml`，否则 workflow 会在「检查 Cloudflare 资源 ID」这一步主动报错退出。
+> 提示：
+> - 必须先在上面的「首次部署」中创建好 D1 / KV 并把真实 ID 提交到 `wrangler.toml`，否则 workflow 会在「检查 Cloudflare 资源 ID」这一步主动报错退出。
+> - 如果 Secrets 还没配置，workflow 会正常完成构建并跳过部署步骤（不会报红）；配置好 Secrets 后重新推送或在 Actions 页手动点击 **Run workflow** 即可自动部署。
+> - 如需绑定自定义域名，在 `wrangler.toml` 中添加 `routes = [{ pattern = "fota.example.com", custom_domain = true }]`（域名需已接入同一 Cloudflare 账号）。
 
 ---
 
