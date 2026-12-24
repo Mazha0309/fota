@@ -55,11 +55,14 @@ export function HomePage() {
               <span className="live-dot" /> {t('home.eyebrow')}
             </span>
             <h1 className="hero-title fade-up delay-1">
-              {t('home.title1')}
-              <br />
-              <span className="hl">{t('home.title2')}</span>
+              <span className="hero-title-line">{t('home.title1')}</span>
+              <span className="hero-title-line hl">{t('home.title2')}</span>
               <span className="hero-mini-sticker">CQ!</span>
             </h1>
+            <p className="hero-tagline fade-up delay-2">
+              {t('home.tagline1')}
+              <span className="tagline-mark">{t('home.tagline2')}</span>
+            </p>
             <p className="lede fade-up delay-2">{t('home.lede')}</p>
             <div className="hero-actions fade-up delay-3">
               <Link to="/spots" className="btn btn-pink">

@@ -24,7 +24,11 @@
   font-size: clamp(2.7rem, 6.2vw, 5rem);
   line-height: 1.08;
   letter-spacing: -0.035em;
-  margin: 20px 0 18px;
+  margin: 20px 0 8px;
+}
+
+.hero-title-line {
+  display: block;
 }
 
 .hero-title .hl {
@@ -32,6 +36,22 @@
   display: inline-block;
   color: var(--pink-strong);
   text-shadow: 3px 3px 0 var(--butter);
+}
+
+.hero-tagline {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.tagline-mark {
+  padding: 0 3px;
+  background: linear-gradient(transparent 58%, var(--butter) 58%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .hero-mini-sticker {
@@ -83,10 +103,11 @@
 }
 
 .stat-mini strong {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.45rem;
-  line-height: 1.1;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
 }
 
 .stat-mini strong.pink {
