@@ -124,6 +124,11 @@ app.post('/', requireAuth, async (c) => {
   if (logDate > todayUtc) {
     return jsonError(c, 400, 'DATE_RANGE', '日志中的 QSO 日期不能晚于今天（UTC）');
   }
+  const todayStartMs = Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate());
+  const logStartMs = Date.parse(`${logDate}T00:00:00Z`);
+  if (logStartMs < todayStartMs - 14 * 24 * 60 * 60 * 1000) {
+    return jsonError(c, 400, 'DATE_RANGE', 'FOTA 规则要求激活结束后 14 天内提交日志');
+  }
   if (log.records.some((r) => r.call === user.callsign.toUpperCase())) {
     return jsonError(c, 400, 'LOG_SELF', '日志中包含与本人呼号相同的 QSO，不能自己通联自己');
   }

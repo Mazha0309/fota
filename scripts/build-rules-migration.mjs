@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const zh = readFileSync(join(root, 'content/rules.zh.md'), 'utf8').trim();
 const en = readFileSync(join(root, 'content/rules.en.md'), 'utf8').trim();
-const version = '2.0';
+const version = '2.1';
 const updatedAt = Date.now();
 
 const esc = (s) => s.replace(/'/g, "''");

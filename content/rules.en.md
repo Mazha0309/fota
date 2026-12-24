@@ -1,4 +1,4 @@
-# FOTA (Femboys On The Air) Rules v2.0
+# FOTA (Femboys On The Air) Rules v2.1
 
 ## 1. General
 
@@ -75,7 +75,7 @@ Hunter:    Pink, with white trim. 73!
   - Required ADIF fields: `CALL`, `QSO_DATE` (UTC), `TIME_ON` (UTC), `BAND`, `MODE` (or `SUBMODE`)
   - Required CSV header columns: `CALL`, `QSO_DATE`, `TIME_ON`, `MODE`, and `BAND` or `FREQ` (MHz is mapped to a band automatically)
   - Duplicate QSOs (same call / mode / UTC date / band / park) are removed automatically; logs with future dates or your own callsign are rejected
-- There is no log submission deadline, but upload promptly so hunters get credit. Deleting an activation also revokes the hunter credits generated automatically from its log.
+- Logs must be submitted and uploaded **within 14 days** after the activation. Deleting an activation also revokes the hunter credits generated automatically from its log.
 - Posting a spot or schedule on the Spot board in advance is recommended.
 
 ## 6. Hunter Rules
@@ -89,7 +89,7 @@ Hunter:    Pink, with white trim. 73!
 
 ## 7. Spots and Schedules
 
-- Each spot on the Spot board expires **30 minutes** after the last spot or respot.
+- A spot defaults to **30 minutes** on the Spot board; you can choose 30 minutes / 1 hour / 2 hours / 4 hours when posting, and it expires automatically afterwards.
 - Any signed-in user may spot or respot (extend by 30 minutes) any FOTA activator, even without having worked them. Short remarks like "59 in …" are welcome.
 - Activators can mark their own spot QRT (take it down) at any time.
 - **Scheduled activations** may be posted up to 60 days in advance (site, start time, expected duration, band, mode, comment); they disappear from the list once their end time has passed.
@@ -125,17 +125,18 @@ Achievements are cumulative across all time (no yearly reset). Progress is shown
 
 | Badge | Requirement |
 |---|---|
-| Site Explorer (Activator) | Activate unique sites: Bronze 10 / Silver 20 / Gold 30 / Platinum 40 / Diamond 50 / Sapphire 75 |
-| Site Explorer (Hunter) | Hunt unique sites: Bronze 10 / Silver 20 / Gold 30 / Platinum 40 / Diamond 50 / Sapphire 75 |
-| P2P | 1 / 10 / 25 Park-to-Park QSOs |
-| Rover | Activate 5 / 10 / 15 different sites in a single UTC day |
-| Repeat Oasis | Activate the same site 20 times in total |
+| Site check-in · Activator | Unique sites activated: 10 Park Stroller / 20 Thigh-High Explorer / 30 Summit Signal / 40 Lakeside Splash / 50 Skirt Freedom / 75 Legendary Ham |
+| Site check-in · Hunter | Unique sites hunted: 10 Pileup Rookie / 20 Wave Hunter / 30 Site Regular / 40 Signal Catcher / 50 Airwave Gourmet / 75 Legendary Listener |
+| Park-to-Park visits | P2P QSOs: 1 First Visit / 10 Visit Regular / 25 Visit Royalty |
+| Rover runs | Unique sites activated in one UTC day: 5 Rover Kitten / 10 Rover Fox / 15 Rover Demon |
+| Resident Regular | Activate the same site 20 times in total |
 
 - FOTA also names an annual **FOTA Top Hunter** — the hunter with the most unique sites worked in the year (community honour).
 - Official tier names are Bronze / Silver / Gold / Platinum; nicknames are community slang and are not printed on certificates (or only in a corner).
 
 ## 10. Special Events
 
+- **Double Points Month**: every June, all QSO points ×2 (subject to community announcements).
 - **Dress-up Day**: one day each year when the +2 non-everyday attire bonus doubles to +4 (still voluntary).
 - **Best Dressed Award**: annual community vote with voluntary photo submissions; the winner earns the "Most Photogenic Ham of the Year" title.
 - **Drenched Chicken Medal** (unofficial): complete 3 activations in the rain consecutively — pure bragging rights.

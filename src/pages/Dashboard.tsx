@@ -1027,7 +1027,6 @@ const ACH_GROUPS: AchievementItem['group'][] = ['act', 'hunt', 'p2p', 'rover', '
 
 function achTitle(key: string, t: (k: string) => string): string {
   const [group, tier] = key.split('.');
-  if (group === 'act' || group === 'hunt') return t(`ach.tier.${tier}`);
   return t(`ach.${group}.${tier}`);
 }
 

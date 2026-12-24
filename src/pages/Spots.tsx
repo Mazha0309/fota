@@ -27,6 +27,7 @@ export function SpotsPage() {
   const [ref, setRef] = useState(searchParams.get('ref')?.toUpperCase() ?? '');
   const [freq, setFreq] = useState('');
   const [mode, setMode] = useState('SSB');
+  const [duration, setDuration] = useState('30');
   const [comment, setComment] = useState('');
   const [color, setColor] = useState('');
   const pollRef = useRef<number | null>(null);
@@ -113,6 +114,7 @@ export function SpotsPage() {
           ref,
           freq_khz: Number(freq),
           mode,
+          duration_minutes: Number(duration),
           comment,
           outfit_color: color,
         }),
@@ -338,16 +340,27 @@ export function SpotsPage() {
                       </select>
                     </div>
                   </div>
-                  <div className="field">
-                    <label htmlFor="spot-color">{t('spots.form.color')}</label>
-                    <input
-                      id="spot-color"
-                      className="input"
-                      value={color}
-                      onChange={(e) => setColor(e.target.value)}
-                      placeholder={t('spots.form.color_placeholder')}
-                      maxLength={30}
-                    />
+                  <div className="field-row">
+                    <div className="field">
+                      <label htmlFor="spot-duration">{t('spots.form.duration')}</label>
+                      <select id="spot-duration" className="input" value={duration} onChange={(e) => setDuration(e.target.value)}>
+                        <option value="30">{t('spots.form.duration_30')}</option>
+                        <option value="60">{t('spots.form.duration_60')}</option>
+                        <option value="120">{t('spots.form.duration_120')}</option>
+                        <option value="240">{t('spots.form.duration_240')}</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="spot-color">{t('spots.form.color')}</label>
+                      <input
+                        id="spot-color"
+                        className="input"
+                        value={color}
+                        onChange={(e) => setColor(e.target.value)}
+                        placeholder={t('spots.form.color_placeholder')}
+                        maxLength={30}
+                      />
+                    </div>
                   </div>
                   <div className="field">
                     <label htmlFor="spot-comment">{t('spots.form.comment')}</label>
