@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { LogIn, MapPin, Plus, Search, Signal, Trash2 } from 'lucide-react';
+import { Info, MapPin, Plus, Search, Signal, Trash2 } from 'lucide-react';
 import { Notice, SiteTypeBadge, Spinner } from '../components/Badges';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
@@ -197,19 +197,16 @@ export function SitesPage() {
             <div className="form-card card">
               <div className="form-card-head">
                 <span className="card-tape" />
-                <h2>{t('sites.register_title')}</h2>
-                <p>{t('sites.register_sub')}</p>
+                <h2>{user?.role === 'admin' ? t('sites.register_title') : t('sites.admin_only_title')}</h2>
+                {user?.role === 'admin' && <p>{t('sites.register_sub')}</p>}
               </div>
               {notice && <Notice>{notice}</Notice>}
               {formError && <Notice kind="error">{formError}</Notice>}
-              {!user ? (
+              {user?.role !== 'admin' ? (
                 <div className="login-prompt">
                   <p>
-                    <LogIn size={16} /> {t('sites.form.login')}
+                    <Info size={16} /> {t('sites.admin_only_text')}
                   </p>
-                  <Link to="/login" className="btn btn-pink btn-block">
-                    {t('common.login')}
-                  </Link>
                 </div>
               ) : (
                 <form className="form-stack" onSubmit={handleSubmit}>

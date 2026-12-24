@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { requireAuth } from '../auth';
+import { requireAdmin } from '../auth';
 import { bustStats, jsonError } from '../lib';
 import type { AppEnv } from '../types';
 
@@ -61,7 +61,7 @@ const siteSchema = z.object({
   notes: z.string().trim().max(500).optional().default(''),
 });
 
-app.post('/', requireAuth, async (c) => {
+app.post('/', requireAdmin, async (c) => {
   const user = c.get('user');
   if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
   const body = await c.req.json().catch(() => null);
@@ -114,10 +114,7 @@ app.post('/', requireAuth, async (c) => {
   return c.json({ site }, 201);
 });
 
-app.delete('/:ref', requireAuth, async (c) => {
-  const user = c.get('user');
-  if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
-  if (user.role !== 'admin') return jsonError(c, 403, 'FORBIDDEN', '需要管理员权限');
+app.delete('/:ref', requireAdmin, async (c) => {
   const ref = c.req.param('ref').toUpperCase();
   await c.env.DB.prepare('DELETE FROM sites WHERE ref = ?').bind(ref).run();
   await bustStats(c);
