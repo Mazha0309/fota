@@ -1,4 +1,4 @@
-# FOTA (Femboys On The Air) Rules v1.2
+# FOTA (Femboys On The Air) Rules v1.3
 
 ## 1. General
 
@@ -72,6 +72,7 @@ Hunter:    Pink with white trim. 73!
 - A valid QSO with an active FOTA station earns hunter points.
 - The same activator on the same band and mode counts only once per day.
 - Hunters do not need to report a site reference, but **are welcome to share today's main color**.
+- Hunters may also upload a log file when logging a QSO (ADIF `.adi/.adif` / CSV / TXT, max 1 MB per file, optional).
 
 ## 7. Points
 

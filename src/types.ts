@@ -68,6 +68,8 @@ export interface HunterQso {
   qso_date: string;
   outfit_color: string | null;
   points: number;
+  log_file_name: string | null;
+  log_file_size: number | null;
   created_at: number;
 }
 

@@ -63,6 +63,8 @@ export function DashboardPage() {
   const [huntBand, setHuntBand] = useState('');
   const [huntMode, setHuntMode] = useState('SSB');
   const [huntColor, setHuntColor] = useState('');
+  const [huntFile, setHuntFile] = useState<File | null>(null);
+  const huntFileRef = useRef<HTMLInputElement | null>(null);
   const [huntNotice, setHuntNotice] = useState('');
   const [huntError, setHuntError] = useState('');
   const [huntSubmitting, setHuntSubmitting] = useState(false);
@@ -206,21 +208,24 @@ export function DashboardPage() {
     setHuntError('');
     setHuntSubmitting(true);
     try {
+      const form = new FormData();
+      form.set('site_ref', huntRef);
+      form.set('activator_callsign', activator);
+      form.set('band', huntBand);
+      form.set('mode', huntMode);
+      form.set('qso_date', huntDate);
+      form.set('outfit_color', huntColor);
+      if (huntFile) form.set('log_file', huntFile);
       const res = await api<{ qso: HunterQso }>('/hunter-qsos', {
         method: 'POST',
-        body: JSON.stringify({
-          site_ref: huntRef,
-          activator_callsign: activator,
-          band: huntBand,
-          mode: huntMode,
-          qso_date: huntDate,
-          outfit_color: huntColor,
-        }),
+        body: form,
       });
       setHuntNotice(t('dash.hunt.submitted', { pts: res.qso.points }));
       setActivator('');
       setHuntBand('');
       setHuntColor('');
+      setHuntFile(null);
+      if (huntFileRef.current) huntFileRef.current.value = '';
       await loadData();
     } catch (err) {
       setHuntError(err instanceof Error ? err.message : t('common.error'));
@@ -733,6 +738,20 @@ export function DashboardPage() {
                           maxLength={30}
                         />
                       </div>
+                      <div className="field">
+                        <label htmlFor="hunt-file">{t('dash.hunt.logfile')}</label>
+                        <label className="file-drop" htmlFor="hunt-file">
+                          <Upload size={17} />
+                          <span>{huntFile ? huntFile.name : t('dash.hunt.logfile')}</span>
+                          <input
+                            id="hunt-file"
+                            ref={huntFileRef}
+                            type="file"
+                            accept=".adi,.adif,.csv,.txt"
+                            onChange={(e) => setHuntFile(e.target.files?.[0] ?? null)}
+                          />
+                        </label>
+                      </div>
                       <button type="submit" className="btn btn-mint btn-block" disabled={huntSubmitting}>
                         <Send size={16} /> {huntSubmitting ? t('common.submitting') : t('dash.hunt.submit')}
                       </button>
@@ -778,6 +797,11 @@ export function DashboardPage() {
                             </div>
                             <div className="log-meta">
                               <span>{formatDateTime(q.created_at, lang)}</span>
+                              {q.log_file_name && (
+                                <a className="text-link" href={`/api/hunter-qsos/${q.id}/log`} target="_blank" rel="noreferrer">
+                                  <Download size={13} /> {t('dash.act.download')} ({q.log_file_name})
+                                </a>
+                              )}
                             </div>
                           </div>
                           <button
