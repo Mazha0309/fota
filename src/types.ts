@@ -112,6 +112,18 @@ export interface DashboardData {
   tier: { current: string; next: string | null };
 }
 
+export interface AdminUser {
+  id: number;
+  callsign: string;
+  display_name: string;
+  email: string | null;
+  role: 'admin' | 'user';
+  created_at: number;
+  activations: number;
+  spots: number;
+  hunter_qsos: number;
+}
+
 export interface RulesDoc {
   version: string;
   zh_md: string;

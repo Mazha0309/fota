@@ -1,6 +1,13 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { createSession, destroySession, hashPassword, requireAuth, verifyPassword } from '../auth';
+import {
+  createSession,
+  destroySession,
+  hashPassword,
+  requireAuth,
+  revokeUserSessions,
+  verifyPassword,
+} from '../auth';
 import { jsonError } from '../lib';
 import type { AppEnv, UserRow } from '../types';
 
@@ -101,6 +108,33 @@ app.post('/logout', async (c) => {
 
 app.get('/me', requireAuth, (c) => {
   return c.json({ user: c.get('user') });
+});
+
+const changePasswordSchema = z.object({
+  current_password: z.string().min(1).max(128),
+  new_password: z.string().min(8, '新密码至少需要 8 位').max(128),
+});
+
+app.post('/change-password', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) return jsonError(c, 401, 'UNAUTHORIZED', '请先登录');
+  const body = await c.req.json().catch(() => null);
+  const parsed = changePasswordSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonError(c, 400, 'VALIDATION', parsed.error.issues[0]?.message ?? '参数错误');
+  }
+  const row = await c.env.DB.prepare('SELECT password_hash FROM users WHERE id = ?')
+    .bind(user.id)
+    .first<{ password_hash: string }>();
+  if (!row || !(await verifyPassword(parsed.data.current_password, row.password_hash))) {
+    return jsonError(c, 400, 'BAD_PASSWORD', '当前密码不正确');
+  }
+  const newHash = await hashPassword(parsed.data.new_password);
+  await c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(newHash, user.id).run();
+  // Log out other devices, then keep the current device signed in with a fresh session.
+  await revokeUserSessions(c.env, user.id);
+  await createSession(c, user.id, c.env);
+  return c.json({ ok: true });
 });
 
 export default app;

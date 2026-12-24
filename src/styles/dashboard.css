@@ -24,11 +24,11 @@
 
 .stat-card strong {
   margin-top: 6px;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 1.85rem;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 1.95rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
 }
 
 .stat-card span {
@@ -460,4 +460,168 @@
 
 .not-found {
   margin-top: 50px;
+}
+
+/* Account settings -------------------------------------------------------- */
+
+.account-card {
+  margin-top: 26px;
+  padding: 22px 24px;
+}
+
+.account-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  margin-bottom: 16px;
+}
+
+.account-head h2 {
+  margin: 6px 0 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.account-head p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.account-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.account-submit {
+  height: 42px;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.role-pill.role-admin {
+  background: var(--pink-soft);
+}
+
+/* Admin: users ------------------------------------------------------------ */
+
+.admin-tabs {
+  margin-bottom: 16px;
+}
+
+.admin-rules-sub {
+  margin: -4px 0 4px;
+  font-size: 0.86rem;
+}
+
+.admin-reset {
+  margin-bottom: 18px;
+  padding: 20px 22px;
+  background: var(--butter-soft);
+}
+
+.admin-reset-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.admin-reset-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.admin-reset-head p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.admin-reset-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-reset-form .field-row {
+  max-width: 620px;
+}
+
+.admin-reset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-users-head {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 8px 6px;
+}
+
+.admin-empty {
+  border: none;
+  box-shadow: none;
+  padding: 26px;
+}
+
+.admin-table {
+  min-width: 900px;
+}
+
+.admin-joined {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-row-actions .btn {
+  padding: 6px 10px;
+  font-size: 0.74rem;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.admin-row-actions .btn:hover {
+  box-shadow: 3px 3px 0 var(--ink);
 }

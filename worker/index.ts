@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { withUser } from './auth';
 import type { AppEnv } from './types';
 import activations from './routes/activations';
+import admin from './routes/admin';
 import auth from './routes/auth';
 import dashboard from './routes/dashboard';
 import hunter from './routes/hunter';
@@ -17,6 +18,7 @@ app.use('/api/*', withUser);
 
 const api = new Hono<AppEnv>();
 api.route('/auth', auth);
+api.route('/admin', admin);
 api.route('/rules', rules);
 api.route('/spots', spots);
 api.route('/sites', sites);

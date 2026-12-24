@@ -88,6 +88,24 @@ export async function destroySession(c: Context<AppEnv>): Promise<void> {
   deleteCookie(c, SESSION_COOKIE, { path: '/' });
 }
 
+export async function revokeUserSessions(env: Env, userId: number): Promise<void> {
+  try {
+    let cursor: string | undefined;
+    do {
+      const list = await env.KV.list({ prefix: `sess:`, cursor });
+      await Promise.all(
+        list.keys.map(async (key) => {
+          const value = await env.KV.get(key.name);
+          if (value === String(userId)) await env.KV.delete(key.name);
+        }),
+      );
+      cursor = list.list_complete ? undefined : list.cursor;
+    } while (cursor);
+  } catch (err) {
+    console.error('revoke sessions failed', err);
+  }
+}
+
 export const withUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   let user: UserRow | null = null;
   const token = getCookie(c, SESSION_COOKIE);

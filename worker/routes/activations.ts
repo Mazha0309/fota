@@ -76,6 +76,21 @@ app.post('/', requireAuth, async (c) => {
     return jsonError(c, 400, 'VALIDATION', '交换主色的通联数不能超过总通联数');
   }
 
+  // Rules v1.1: logs must be submitted within 14 days after the activation.
+  const activatedMs = Date.parse(`${data.activated_at}T00:00:00Z`);
+  const todayUtc = new Date();
+  todayUtc.setUTCHours(0, 0, 0, 0);
+  const dayMs = 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(activatedMs)) {
+    return jsonError(c, 400, 'VALIDATION', '激活日期格式不正确');
+  }
+  if (activatedMs > todayUtc.getTime() + dayMs) {
+    return jsonError(c, 400, 'DATE_RANGE', '激活日期不能晚于今天');
+  }
+  if (activatedMs < todayUtc.getTime() - 14 * dayMs) {
+    return jsonError(c, 400, 'DATE_RANGE', '激活日志需在活动结束后 14 天内提交');
+  }
+
   const site = await c.env.DB.prepare('SELECT ref, type, name FROM sites WHERE ref = ?')
     .bind(data.site_ref)
     .first<{ ref: string; type: SiteType; name: string }>();
@@ -118,6 +133,9 @@ app.post('/', requireAuth, async (c) => {
       fileSize = buffer.byteLength;
       fileContent = buffer;
     }
+  }
+  if (!fileName || !fileContent) {
+    return jsonError(c, 400, 'LOG_REQUIRED', '必须上传激活日志（.adi / .adif / .csv / .txt，≤ 1 MB）');
   }
 
   const now = Date.now();

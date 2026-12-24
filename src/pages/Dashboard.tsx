@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Download,
   FileText,
+  Lock,
   MapPin,
   PencilRuler,
   Radio,
@@ -65,6 +66,14 @@ export function DashboardPage() {
   const [huntNotice, setHuntNotice] = useState('');
   const [huntError, setHuntError] = useState('');
   const [huntSubmitting, setHuntSubmitting] = useState(false);
+
+  // Change password form
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [newPw2, setNewPw2] = useState('');
+  const [pwNotice, setPwNotice] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [pwSubmitting, setPwSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!user) {
@@ -147,6 +156,10 @@ export function DashboardPage() {
     e.preventDefault();
     setActNotice('');
     setActError('');
+    if (!file) {
+      setActError(t('dash.act.log_required'));
+      return;
+    }
     setActSubmitting(true);
     try {
       const form = new FormData();
@@ -223,6 +236,31 @@ export function DashboardPage() {
       await loadData();
     } catch (err) {
       setHuntError(err instanceof Error ? err.message : t('common.error'));
+    }
+  };
+
+  const submitChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setPwNotice('');
+    setPwError('');
+    if (newPw !== newPw2) {
+      setPwError(t('dash.pw_mismatch'));
+      return;
+    }
+    setPwSubmitting(true);
+    try {
+      await api('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ current_password: curPw, new_password: newPw }),
+      });
+      setCurPw('');
+      setNewPw('');
+      setNewPw2('');
+      setPwNotice(t('dash.pw_changed'));
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : t('common.error'));
+    } finally {
+      setPwSubmitting(false);
     }
   };
 
@@ -758,6 +796,69 @@ export function DashboardPage() {
                 </section>
               </div>
             )}
+
+            <section className="account-card card">
+              <div className="account-head">
+                <div>
+                  <span className="section-kicker">
+                    <Lock size={13} /> {t('dash.account_title')}
+                  </span>
+                  <h2>{t('dash.account_title')}</h2>
+                  <p>{t('dash.account_sub')}</p>
+                </div>
+                <div className="account-meta">
+                  <span className="ref-tag">{user.callsign}</span>
+                  <span className={`role-pill ${user.role === 'admin' ? 'role-admin' : ''}`}>
+                    {user.role === 'admin' ? t('dash.role_admin') : t('dash.role_user')}
+                  </span>
+                </div>
+              </div>
+              {pwNotice && <Notice>{pwNotice}</Notice>}
+              {pwError && <Notice kind="error">{pwError}</Notice>}
+              <form className="account-form" onSubmit={submitChangePassword}>
+                <div className="field">
+                  <label htmlFor="cur-pw">{t('dash.current_password')}</label>
+                  <input
+                    id="cur-pw"
+                    className="input"
+                    type="password"
+                    value={curPw}
+                    onChange={(e) => setCurPw(e.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="new-pw">{t('dash.new_password')}</label>
+                  <input
+                    id="new-pw"
+                    className="input"
+                    type="password"
+                    value={newPw}
+                    onChange={(e) => setNewPw(e.target.value)}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="new-pw2">{t('dash.confirm_password')}</label>
+                  <input
+                    id="new-pw2"
+                    className="input"
+                    type="password"
+                    value={newPw2}
+                    onChange={(e) => setNewPw2(e.target.value)}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-ghost account-submit" disabled={pwSubmitting}>
+                  <Lock size={15} /> {pwSubmitting ? t('common.submitting') : t('dash.change_pw_btn')}
+                </button>
+              </form>
+            </section>
           </>
         )}
       </div>

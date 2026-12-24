@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound, LogIn, UserPlus } from 'lucide-react';
 import { Notice } from '../components/Badges';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../lib/i18n';
@@ -84,7 +84,12 @@ export function LoginPage() {
           />
         </div>
         <div className="field">
-          <label htmlFor="login-password">{t('common.password')}</label>
+          <div className="label-row">
+            <label htmlFor="login-password">{t('common.password')}</label>
+            <Link to="/forgot" className="forgot-link">
+              {t('auth.forgot')}
+            </Link>
+          </div>
           <input
             id="login-password"
             className="input"
@@ -117,6 +122,7 @@ export function RegisterPage() {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [password2, setPassword2] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -127,6 +133,10 @@ export function RegisterPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (password !== password2) {
+      setError(t('auth.password_mismatch'));
+      return;
+    }
     setSubmitting(true);
     try {
       await register({ callsign, display_name: displayName, email, password });
@@ -199,6 +209,19 @@ export function RegisterPage() {
           />
           <span className="field-hint">{t('auth.password_hint')}</span>
         </div>
+        <div className="field">
+          <label htmlFor="reg-password2">{t('auth.confirm_password')}</label>
+          <input
+            id="reg-password2"
+            className="input"
+            type="password"
+            value={password2}
+            onChange={(e) => setPassword2(e.target.value)}
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        </div>
         <button type="submit" className="btn btn-pink btn-block" disabled={submitting}>
           <UserPlus size={16} /> {submitting ? t('common.submitting') : t('auth.register_btn')}
         </button>
@@ -209,6 +232,22 @@ export function RegisterPage() {
           {t('auth.to_login')} <ArrowRight size={14} />
         </Link>
       </p>
+    </AuthShell>
+  );
+}
+
+export function ForgotPage() {
+  const { t } = useLang();
+  return (
+    <AuthShell>
+      <span className="eyebrow">
+        <KeyRound size={14} /> {t('auth.forgot_title')}
+      </span>
+      <h1>{t('auth.forgot_title')}</h1>
+      <p className="auth-sub">{t('auth.forgot_text')}</p>
+      <Link to="/login" className="btn btn-pink btn-block">
+        <ArrowLeft size={16} /> {t('auth.back_login')}
+      </Link>
     </AuthShell>
   );
 }

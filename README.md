@@ -5,13 +5,13 @@
 
 - 线上地址：<https://fota.mazha0309.com> · <https://fota.mazha0309.top> · <https://fota.小南梁.com>（自定义域名绑定在 `wrangler.toml` 的 `routes` 中）
 - 中文默认界面 + English 切换
-- 账号注册 / 登录（呼号 + 密码），第一位注册的用户自动成为管理员
+- 账号注册 / 登录（呼号 + 密码 + 确认密码），第一位注册的用户自动成为管理员；登录后可在控制台修改密码，忘记密码可联系管理员重置
 - 实时 **Spot 板**：发布激活台频率 / 模式 / 着装主色，到期自动过期
 - **场地登记**：公园 / 山顶 / 水边 / 街头 / 阳台，自动分配 `FOTA-CN-0001` 参考编号
-- **激活日志**：在线提交通联数、主色通联数、便携 / 非日常 / 自制天线加成，实时预览得分，可上传 ADIF / CSV 日志（≤ 1 MB，存入 D1）
+- **激活日志**：在线提交通联数、主色通联数、便携 / 非日常 / 自制天线加成，实时预览得分；按规则 v1.1 必须上传 ADIF / CSV / TXT 日志（≤ 1 MB，存入 D1），且激活日期须在提交日前 14 天内
 - **猎人通联**：记录与激活者的 QSO 得分
 - **排行榜 / 等级**：铜 → 银 → 金 → 白金，按规则 v1.1 自动计算
-- **规则页**：双语 Markdown 渲染；管理员可在 `/admin` 在线编辑中英文规则并即时生效
+- **规则页**：双语 Markdown 渲染；管理员可在 `/admin` 在线编辑中英文规则，并管理用户（重置密码、设置 / 取消管理员）
 
 技术栈：Vite + React 19 + TypeScript + React Router 7 + Hono 5 + Cloudflare Workers + D1 + KV，样式为手写 CSS（无 Tailwind）。
 
@@ -163,6 +163,10 @@ src/
 | --- | --- | --- |
 | POST | `/api/auth/register` / `/login` / `/logout` | 注册 / 登录 / 退出 |
 | GET | `/api/auth/me` | 当前登录用户 |
+| POST | `/api/auth/change-password` | 修改自己的密码（其他设备会被登出） |
+| GET | `/api/admin/users` | 用户列表（管理员） |
+| PUT | `/api/admin/users/:id/password` | 重置用户密码（管理员） |
+| PUT | `/api/admin/users/:id/role` | 设置 / 取消管理员（管理员，不能改自己） |
 | GET / PUT | `/api/rules` | 读取（公开）/ 更新（管理员）规则 |
 | GET / POST | `/api/spots` | 当前有效 Spot 列表 / 发布 Spot（需登录） |
 | DELETE | `/api/spots/:id` | 删除自己的 Spot（管理员可删全部） |

@@ -4,7 +4,7 @@ import { Layout } from './components/Layout';
 import { AuthProvider } from './context/AuthContext';
 import { LangProvider, useLang } from './lib/i18n';
 import { AdminPage } from './pages/Admin';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { ForgotPage, LoginPage, RegisterPage } from './pages/AuthPages';
 import { DashboardPage } from './pages/Dashboard';
 import { HomePage } from './pages/Home';
 import { LeaderboardPage } from './pages/Leaderboard';
@@ -48,6 +48,7 @@ export default function App() {
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot" element={<ForgotPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
